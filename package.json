@@ -11,17 +11,19 @@
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "mysql2": "^3.24.6",
-    "next": "16.4.6",
+    "next": "^15",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@eslint/eslintrc": "^3.3.7",
+    "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^14.2.35",
+    "eslint-config-next": "^15",
+    "postcss": "^8",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

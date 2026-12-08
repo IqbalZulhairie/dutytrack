@@ -5,8 +5,6 @@ import { getDb } from "@/lib/db";
 import type { CleaningTask, Duty } from "@/lib/types";
 import StaffDashboard from "./dashboard";
 
-export const instant = false;
-
 type DutyRow = RowDataPacket & {
   id: number | string;
   date: string;
