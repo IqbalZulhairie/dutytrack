@@ -196,7 +196,7 @@ export default function Dashboard({ section }: { section: Section }) {
       window.cancelAnimationFrame(frame);
     };
   }, []);
-
+  
   useEffect(() => {
     if (!ready) return;
     const params = new URLSearchParams(window.location.search);
@@ -589,7 +589,8 @@ export default function Dashboard({ section }: { section: Section }) {
 
             {section === "Overview" && (
               <>
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                  <StatCard label="Total staff" value={store.staff.length} note="Registered staff accounts" icon="users" tone="lime" />
                   <StatCard label="Assigned today" value={todayDuty?.staffIds.length ?? 0} note="Team members on duty" icon="users" tone="lime" />
                   <StatCard label="Upcoming duties" value={upcoming.length} note="Scheduled from today" icon="calendar" tone="blue" />
                   <StatCard label="Duties completed" value={completedDutyCount} note="All checklist tasks finished" icon="check" tone="purple" />

@@ -24,6 +24,12 @@ type TaskRow = RowDataPacket & {
   description: string | null;
 };
 
+type DutyAssignmentRow = RowDataPacket & {
+  schedule_id: number | string;
+  staff_id: number | string;
+  full_name: string;
+};
+
 function dateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
@@ -34,7 +40,7 @@ export default async function Page() {
   if (user.role !== "staff") redirect("/admin");
 
   const today = dateKey(new Date());
-  const [dutyResult, scheduleTaskResult, taskResult] = await Promise.all([
+  const [dutyResult, scheduleTaskResult, taskResult, assignmentResult] = await Promise.all([
     getDb().execute<DutyRow[]>(
       `SELECT id, DATE_FORMAT(duty_date, '%Y-%m-%d') AS date
        FROM duty_schedules
@@ -63,6 +69,21 @@ export default async function Page() {
     getDb().execute<TaskRow[]>(
       "SELECT id, task_name, description FROM cleaning_tasks WHERE is_active = 1 ORDER BY task_name",
     ),
+    getDb().execute<DutyAssignmentRow[]>(
+      `SELECT duty_assignments.schedule_id, duty_assignments.staff_id, profiles.full_name
+       FROM duty_assignments
+       INNER JOIN duty_schedules ON duty_schedules.id = duty_assignments.schedule_id
+       INNER JOIN profiles ON profiles.id = duty_assignments.staff_id
+       WHERE duty_schedules.duty_date >= ?
+         AND EXISTS (
+           SELECT 1 FROM duty_assignments AS member_assignment
+           WHERE member_assignment.schedule_id = duty_schedules.id
+             AND member_assignment.staff_id = ?
+         )
+         AND profiles.is_active = 1
+       ORDER BY duty_assignments.schedule_id, profiles.full_name`,
+      [today, user.id],
+    ),
   ]);
 
   const scheduleTasksByDuty = new Map<string, ScheduleTaskRow[]>();
@@ -70,12 +91,20 @@ export default async function Page() {
     const scheduleId = String(row.schedule_id);
     scheduleTasksByDuty.set(scheduleId, [...(scheduleTasksByDuty.get(scheduleId) ?? []), row]);
   }
+  const staffByDuty = new Map<string, { id: string; name: string }[]>();
+  for (const row of assignmentResult[0]) {
+    const scheduleId = String(row.schedule_id);
+    staffByDuty.set(scheduleId, [
+      ...(staffByDuty.get(scheduleId) ?? []),
+      { id: String(row.staff_id), name: row.full_name },
+    ]);
+  }
   const duties: Duty[] = dutyResult[0].map((row) => {
     const scheduleTasks = scheduleTasksByDuty.get(String(row.id)) ?? [];
     return {
       id: String(row.id),
       date: row.date,
-      staffIds: [user.id],
+      staffIds: (staffByDuty.get(String(row.id)) ?? []).map((staff) => staff.id),
       taskIds: scheduleTasks.map((task) => String(task.task_id)),
       completedTaskIds: scheduleTasks
         .filter((task) => task.status === "Completed")
@@ -98,6 +127,7 @@ export default async function Page() {
         date,
         taskIds,
         completedTaskIds,
+        staff: staffByDuty.get(id) ?? [],
       }))}
       tasks={tasks}
     />

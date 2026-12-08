@@ -12,6 +12,7 @@ type StaffDuty = {
   date: string;
   taskIds: string[];
   completedTaskIds: string[];
+  staff: { id: string; name: string }[];
 };
 
 type StaffDashboardProps = {
@@ -71,6 +72,26 @@ function KpiCard({ label, value, note, icon, tone }: { label: string; value: num
   );
 }
 
+function DutyTeam({ staff, compact = false }: { staff: { id: string; name: string }[]; compact?: boolean }) {
+  if (staff.length === 0) return null;
+
+  return (
+    <div className={compact ? "mt-2" : "mt-3"}>
+      <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Assigned team</p>
+      <div className="flex flex-wrap gap-2">
+        {staff.map((person) => (
+          <span key={person.id} className="inline-flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-2.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-100">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-[9px] font-bold text-indigo-700">
+              {person.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
+            </span>
+            {person.name}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function StaffDashboard({ name, email, today, duties, tasks }: StaffDashboardProps) {
   const [section, setSection] = useState<Section>("Overview");
   const [completedTaskIdsByDuty, setCompletedTaskIdsByDuty] = useState(
@@ -87,6 +108,10 @@ export default function StaffDashboard({ name, email, today, duties, tasks }: St
     0,
   );
   const pendingTaskCount = todayTaskCount - completedTaskCount;
+  const completedDutyCount = duties.filter((duty) => {
+    const dutyTasks = assignedTasks(duty);
+    return dutyTasks.length > 0 && dutyTasks.every((task) => (completedTaskIdsByDuty[duty.id] ?? []).includes(task.id));
+  }).length;
 
   function toggleTask(duty: StaffDuty, taskId: string) {
     if (isPending) return;
@@ -189,7 +214,7 @@ export default function StaffDashboard({ name, email, today, duties, tasks }: St
               <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <KpiCard label="Upcoming Duties" value={upcomingDuties.length} note="Scheduled after today" icon="calendar" tone="blue" />
                 <KpiCard label="Total Duties" value={duties.length} note="Today and upcoming assigned duties" icon="grid" tone="purple" />
-                <KpiCard label="Completed Tasks" value={completedTaskCount} note="Completed on today’s duties" icon="check" tone="lime" />
+                <KpiCard label="Completed Duties" value={completedDutyCount} note="Duties with all tasks finished" icon="check" tone="lime" />
                 <KpiCard label="Pending Task" value={pendingTaskCount} note="Remaining on today’s duties" icon="clock" tone="amber" />
               </section>
 
@@ -228,6 +253,7 @@ export default function StaffDashboard({ name, email, today, duties, tasks }: St
                               <h3 className="text-sm font-semibold text-slate-800">Duty {dutyIndex + 1}</h3>
                               <span className="text-xs font-medium text-slate-500">{dutyCompletedCount} of {dutyTasks.length} complete</span>
                             </div>
+                            <DutyTeam staff={duty.staff} />
                             {dutyTasks.length === 0 ? (
                               <p className="py-4 text-sm text-slate-600">There are no active cleaning tasks assigned to this duty.</p>
                             ) : (
@@ -276,9 +302,12 @@ export default function StaffDashboard({ name, email, today, duties, tasks }: St
                   ) : (
                     <ul className="mt-4 divide-y divide-slate-100">
                       {upcomingDuties.slice(0, 5).map((duty) => (
-                        <li key={duty.id} className="flex items-center justify-between gap-3 py-3">
-                          <span className="text-sm font-medium text-slate-700">{formatDate(duty.date, { weekday: "short", month: "short", day: "numeric" })}</span>
-                          <span className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-semibold text-indigo-700">Scheduled</span>
+                        <li key={duty.id} className="py-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-sm font-medium text-slate-700">{formatDate(duty.date, { weekday: "short", month: "short", day: "numeric" })}</span>
+                            <span className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-semibold text-indigo-700">Scheduled</span>
+                          </div>
+                          <DutyTeam staff={duty.staff} compact />
                         </li>
                       ))}
                     </ul>
@@ -322,6 +351,7 @@ export default function StaffDashboard({ name, email, today, duties, tasks }: St
                             {allTasksComplete ? "Completed" : "Scheduled"}
                           </span>
                         </div>
+                        <DutyTeam staff={duty.staff} />
                         {dutyTasks.length > 0 ? (
                           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                             {dutyTasks.map((task) => {
