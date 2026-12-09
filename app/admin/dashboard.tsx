@@ -584,15 +584,15 @@ export default function Dashboard({ section }: { section: Section }) {
 
             {section === "Overview" && (
               <>
-                <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+                <section className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
                   <StatCard label="Total staff" value={store.staff.length} note="Registered staff accounts" icon="users" tone="lime" />
                   <StatCard label="Assigned today" value={todayDuty?.staffIds.length ?? 0} note="Team members on duty" icon="users" tone="lime" />
                   <StatCard label="Upcoming duties" value={upcoming.length} note="Scheduled from today" icon="calendar" tone="blue" />
                   <StatCard label="Duties completed" value={completedDutyCount} note="All checklist tasks finished" icon="check" tone="purple" />
                   <StatCard label="Duties pending" value={pendingDutyCount} note="Scheduled duties in progress" icon="clock" tone="amber" />
                 </section>
-                <section className="mt-6 grid gap-5 xl:grid-cols-[1.4fr_.9fr]">
-                  <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <section className="mt-6 grid min-w-0 gap-5 xl:grid-cols-[1.4fr_.9fr]">
+                  <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div><h2 className="text-base font-bold text-[#17233c]">Today’s cleaning teams</h2><p className="mt-1 text-xs text-slate-500">{formatDate(today, { weekday: "long", month: "long", day: "numeric" })}</p></div>
                       {todayDuties.length > 0 && <span className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-semibold text-indigo-700">{todayDuties.length} {todayDuties.length === 1 ? "duty" : "duties"}</span>}
@@ -609,7 +609,7 @@ export default function Dashboard({ section }: { section: Section }) {
                               </div>
                               <div className="flex flex-wrap gap-3">
                                 {duty.staffIds.map((id) => store.staff.find((person) => person.id === id)).filter((person): person is Staff => Boolean(person)).map((person, index) => (
-                                  <div key={person.id} className="flex min-w-[190px] flex-1 items-center gap-3 rounded-xl bg-[#f7f8fc] p-3">
+                                  <div key={person.id} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#f7f8fc] p-3 sm:min-w-[190px]">
                                     <Avatar name={person.name} color={["bg-indigo-100 text-indigo-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-700"][index % 3]} />
                                     <div className="min-w-0"><p className="truncate text-sm font-semibold">{person.name}</p><p className="truncate text-[11px] text-slate-500">{person.email}</p></div>
                                     <span className="ml-auto rounded-full bg-white px-2 py-1 text-[9px] font-semibold text-emerald-700">Assigned</span>
@@ -625,7 +625,7 @@ export default function Dashboard({ section }: { section: Section }) {
                       </div>
                     ) : <EmptyState title="No team assigned yet" text="Add at least two staff members to today’s cleaning duty." action="Assign today’s duty" onClick={() => navigateToSection("Schedule", { date: today, newDuty: true })} />}
                   </div>
-                  <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                  <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
                     <div className="flex items-center justify-between"><div><h2 className="text-base font-bold text-[#17233c]">Coming up</h2><p className="mt-1 text-xs text-slate-500">Your next cleaning duties</p></div><button onClick={() => navigateToSection("Schedule")} className="text-xs font-semibold text-indigo-600 hover:text-indigo-800">See schedule</button></div>
                     <div className="mt-4 space-y-3">
                       {upcoming.slice(0, 4).map((duty, index) => <UpcomingDuty key={duty.id} duty={duty} staff={store.staff} index={index} onClick={() => navigateToSection("Checklist", { date: duty.date })} />)}
@@ -633,7 +633,7 @@ export default function Dashboard({ section }: { section: Section }) {
                     </div>
                   </div>
                 </section>
-                <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 mt-6">
+                <section className="mt-6 min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
                     <div className="flex items-center justify-between"><div><h2 className="text-base font-bold text-[#17233c]">Cleaning checklists</h2><p className="mt-1 text-xs text-slate-500">Tasks for today’s duties</p></div><span className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-semibold text-indigo-700">{todayDuties.length} {todayDuties.length === 1 ? "duty" : "duties"}</span></div>
                     {todayDuties.length > 0 ? (
                       <div className="mt-4 space-y-4">
@@ -839,20 +839,22 @@ export default function Dashboard({ section }: { section: Section }) {
 
             {section === "Checklist" && (
               <div className="grid gap-5">
-                <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+                <section className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
                   <h2 className="text-base font-bold text-[#17233c]">Manage cleaning tasks</h2><p className="mt-1 text-xs leading-5 text-slate-500">Add, edit, or deactivate checklist tasks.</p>
                   {tasksLoading && <p role="status" className="mt-5 text-xs text-slate-500">Loading cleaning tasks...</p>}
                   {!tasksLoading && tasksError && <p role="alert" className="mt-5 rounded-xl border border-rose-100 bg-rose-50 p-4 text-xs text-rose-700">{tasksError}</p>}
                   {!tasksLoading && !tasksError && !store.tasks.length && <p className="mt-5 text-xs text-slate-500">No cleaning tasks yet. Add the first task to get started.</p>}
                   {!tasksLoading && !tasksError && <div className="mt-5 space-y-2">{store.tasks.map((task) => (
-                    <div key={task.id} className="flex items-center gap-2 rounded-xl border border-slate-100 p-3">
+                    <div key={task.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-100 p-3 sm:flex-row sm:items-center sm:gap-2">
                       <div className="min-w-0 flex-1">
                         <p className={`truncate text-xs font-semibold ${task.active ? "text-slate-800" : "text-slate-400"}`}>{task.label}</p>
                         {task.description && <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-slate-500">{task.description}</p>}
                         <p className={`mt-1 text-[10px] ${task.active ? "text-emerald-700" : "text-slate-400"}`}>{task.active ? "Active" : "Inactive"}</p>
                       </div>
-                      <button type="button" onClick={() => setTaskModal(task)} disabled={updatingTaskId !== null} aria-label={`Edit ${task.label}`} className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50"><Icon name="edit" size={14} /></button>
-                      <button type="button" onClick={() => toggleCleaningTask(task)} disabled={updatingTaskId !== null} className={`rounded-lg px-2.5 py-2 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${task.active ? "text-slate-500 hover:bg-rose-50 hover:text-rose-600" : "text-emerald-700 hover:bg-emerald-50"}`}>{updatingTaskId === task.id ? "Saving..." : task.active ? "Deactivate" : "Activate"}</button>
+                      <div className="flex shrink-0 items-center justify-end gap-2 sm:justify-start">
+                        <button type="button" onClick={() => setTaskModal(task)} disabled={updatingTaskId !== null} aria-label={`Edit ${task.label}`} className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50"><Icon name="edit" size={14} /></button>
+                        <button type="button" onClick={() => toggleCleaningTask(task)} disabled={updatingTaskId !== null} className={`min-h-10 whitespace-nowrap rounded-lg px-3 py-2 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${task.active ? "text-slate-500 hover:bg-rose-50 hover:text-rose-600" : "text-emerald-700 hover:bg-emerald-50"}`}>{updatingTaskId === task.id ? "Saving..." : task.active ? "Deactivate" : "Activate"}</button>
+                      </div>
                     </div>
                   ))}</div>}
                 </section>
@@ -1087,7 +1089,7 @@ export default function Dashboard({ section }: { section: Section }) {
 
 function StatCard({ label, value, note, icon, tone }: { label: string; value: number; note: string; icon: string; tone: string }) {
   const tones: Record<string, string> = { lime: "bg-[#f0f9e7] text-[#598331]", blue: "bg-[#edf4ff] text-[#4779d7]", purple: "bg-[#f3efff] text-[#8064cb]", amber: "bg-[#fff5e8] text-[#c48330]" };
-  return <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5"><div className="flex items-start justify-between"><div><p className="text-[11px] font-medium text-slate-500">{label}</p><p className="mt-2 text-[27px] font-bold leading-none tracking-tight text-[#17233c]">{value}</p></div><span className={`flex h-9 w-9 items-center justify-center rounded-xl ${tones[tone]}`}><Icon name={icon} size={17} /></span></div><p className="mt-3 text-[10px] text-slate-400">{note}</p></div>;
+  return <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-5"><div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0"><p className="text-[11px] font-medium text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold leading-none tracking-tight text-[#17233c] sm:text-[27px]">{value}</p></div><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}><Icon name={icon} size={17} /></span></div><p className="mt-3 text-[10px] text-slate-400">{note}</p></div>;
 }
 
 function ProgressBar({ value, total }: { value: number; total: number }) {
