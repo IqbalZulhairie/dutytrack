@@ -12,6 +12,7 @@ const outputPath = outputArgument
   ? path.resolve(projectRoot, outputArgument.slice("--output=".length))
   : path.join(projectRoot, "database", "d1-import.sql");
 
+// Sessions are transient and use a different key in MySQL; users sign in again after migration.
 const tables = [
   {
     name: "roles",
@@ -42,11 +43,6 @@ const tables = [
     name: "schedule_tasks",
     columns: ["id", "schedule_id", "task_id", "status", "created_at"],
     stringColumns: ["id", "schedule_id", "task_id"],
-  },
-  {
-    name: "sessions",
-    columns: ["id", "token_hash", "user_id", "expires_at"],
-    stringColumns: ["id", "user_id"],
   },
   {
     name: "duty_reminder_settings",

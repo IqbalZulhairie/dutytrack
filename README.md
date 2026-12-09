@@ -25,6 +25,7 @@ Duty Track is a cleaning-duty dashboard for office teams. Administrators manage 
    ```
 
    The export contains staff personal data and password hashes. It is git-ignored; do not commit or share it. The exporter only reads MySQL and does not change the source database.
+   Existing login sessions are not migrated; users must sign in again after the import.
 
 4. Copy `.dev.vars.example` to `.dev.vars`:
 
