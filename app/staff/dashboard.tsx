@@ -191,14 +191,14 @@ export default function StaffDashboard({ name, email, today, duties, tasks }: St
           </div>
         </header>
 
-        <nav className="fixed bottom-0 left-0 right-0 z-30 flex justify-around border-t border-slate-200 bg-white px-2 py-2 lg:hidden" aria-label="Mobile staff navigation">
+        <nav className="fixed bottom-0 left-0 right-0 z-30 flex justify-around border-t border-slate-200 bg-white px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden" aria-label="Mobile staff navigation">
           {navigation.map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={() => setSection(item.label)}
               aria-current={section === item.label ? "page" : undefined}
-              className={`flex flex-col items-center gap-1 px-5 py-1 text-[9px] font-medium ${
+              className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-1 px-5 py-1 text-[10px] font-medium ${
                 section === item.label ? "text-indigo-700" : "text-slate-400"
               }`}
             >
@@ -208,10 +208,10 @@ export default function StaffDashboard({ name, email, today, duties, tasks }: St
           ))}
         </nav>
 
-        <main className="mx-auto w-full max-w-[1400px] px-5 pb-24 pt-7 sm:px-8 lg:px-10 lg:pb-10 lg:pt-9">
+        <main className="mx-auto w-full max-w-[1400px] px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:pt-7 lg:px-10 lg:pb-10 lg:pt-9">
           {section === "Overview" ? (
             <>
-              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                 <KpiCard label="Upcoming Duties" value={upcomingDuties.length} note="Scheduled after today" icon="calendar" tone="blue" />
                 <KpiCard label="Total Duties" value={duties.length} note="Today and upcoming assigned duties" icon="grid" tone="purple" />
                 <KpiCard label="Completed Duties" value={completedDutyCount} note="Duties with all tasks finished" icon="check" tone="lime" />

@@ -557,14 +557,14 @@ export default function Dashboard({ section }: { section: Section }) {
         </header>
 
         <div className="flex min-h-[calc(100vh-72px)]">
-          <nav className="fixed bottom-0 left-0 right-0 z-30 flex justify-around border-t border-slate-200 bg-white px-2 py-2 lg:hidden" aria-label="Mobile navigation">
+          <nav className="fixed bottom-0 left-0 right-0 z-30 flex justify-around border-t border-slate-200 bg-white px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden" aria-label="Mobile navigation">
             {(["Overview", "Schedule", "Team", "Checklist", "Reminders"] as Section[]).map((item) => (
-              <Link key={item} href={SECTION_ROUTES[item]} aria-label={sectionLabel(item)} aria-current={section === item ? "page" : undefined} className={`flex flex-col items-center gap-1 px-2 py-1 text-[9px] font-medium ${section === item ? "text-indigo-700" : "text-slate-400"}`}>
+              <Link key={item} href={SECTION_ROUTES[item]} aria-label={sectionLabel(item)} aria-current={section === item ? "page" : undefined} className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-1 px-1 py-1 text-[10px] font-medium ${section === item ? "text-indigo-700" : "text-slate-400"}`}>
                 <Icon name={item === "Overview" ? "grid" : item === "Schedule" ? "calendar" : item === "Team" ? "users" : item === "Checklist" ? "check" : "mail"} size={18} />{sectionLabel(item)}
               </Link>
             ))}
           </nav>
-          <main className="mx-auto w-full max-w-[1400px] px-5 pb-24 pt-7 sm:px-8 lg:px-10 lg:pb-10 lg:pt-9">
+          <main className="mx-auto w-full max-w-[1400px] px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:pt-7 lg:px-10 lg:pb-10 lg:pt-9">
             {section !== "Team" && (
               <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
                 {section === "Schedule" && (
@@ -584,7 +584,7 @@ export default function Dashboard({ section }: { section: Section }) {
 
             {section === "Overview" && (
               <>
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
                   <StatCard label="Total staff" value={store.staff.length} note="Registered staff accounts" icon="users" tone="lime" />
                   <StatCard label="Assigned today" value={todayDuty?.staffIds.length ?? 0} note="Team members on duty" icon="users" tone="lime" />
                   <StatCard label="Upcoming duties" value={upcoming.length} note="Scheduled from today" icon="calendar" tone="blue" />
@@ -657,15 +657,27 @@ export default function Dashboard({ section }: { section: Section }) {
             )}
 
             {section === "Schedule" && (
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => setSelectedDate(dateKey(calendarMode === "Month" ? shiftMonth(new Date(`${selectedDate}T12:00:00`), -1) : shiftDate(new Date(`${selectedDate}T12:00:00`), calendarMode === "Day" ? -1 : -7)))} aria-label="Previous period" className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><Icon name="left" size={16} /></button>
-                    <h2 className="min-w-[155px] text-sm font-bold text-slate-800">{calendarMode === "Month" ? new Date(`${selectedDate}T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : calendarMode === "Week" ? `Week of ${formatDate(dateKey(shiftDate(new Date(`${selectedDate}T12:00:00`), -new Date(`${selectedDate}T12:00:00`).getDay() + 1)), { month: "short", day: "numeric" })}` : formatDate(selectedDate, { weekday: "long", month: "long", day: "numeric" })}</h2>
-                    <button onClick={() => setSelectedDate(dateKey(calendarMode === "Month" ? shiftMonth(new Date(`${selectedDate}T12:00:00`), 1) : shiftDate(new Date(`${selectedDate}T12:00:00`), calendarMode === "Day" ? 1 : 7)))} aria-label="Next period" className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><Icon name="right" size={16} /></button>
-                    <button onClick={() => setSelectedDate(today)} className="ml-1 rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Today</button>
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
+                <div className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto sm:gap-2">
+                    <button onClick={() => setSelectedDate(dateKey(calendarMode === "Month" ? shiftMonth(new Date(`${selectedDate}T12:00:00`), -1) : shiftDate(new Date(`${selectedDate}T12:00:00`), calendarMode === "Day" ? -1 : -7)))} aria-label="Previous period" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><Icon name="left" size={16} /></button>
+                    <h2 className="min-w-0 flex-1 truncate px-1 text-center text-xs font-bold text-slate-800 sm:min-w-[155px] sm:flex-none sm:text-sm">
+                      {calendarMode === "Month" ? (
+                        <>
+                          <span className="sm:hidden">{new Date(`${selectedDate}T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
+                          <span className="hidden sm:inline">{new Date(`${selectedDate}T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
+                        </>
+                      ) : calendarMode === "Week" ? `Week of ${formatDate(dateKey(shiftDate(new Date(`${selectedDate}T12:00:00`), -new Date(`${selectedDate}T12:00:00`).getDay() + 1)), { month: "short", day: "numeric" })}` : (
+                        <>
+                          <span className="sm:hidden">{formatDate(selectedDate, { month: "short", day: "numeric" })}</span>
+                          <span className="hidden sm:inline">{formatDate(selectedDate, { weekday: "long", month: "long", day: "numeric" })}</span>
+                        </>
+                      )}
+                    </h2>
+                    <button onClick={() => setSelectedDate(dateKey(calendarMode === "Month" ? shiftMonth(new Date(`${selectedDate}T12:00:00`), 1) : shiftDate(new Date(`${selectedDate}T12:00:00`), calendarMode === "Day" ? 1 : 7)))} aria-label="Next period" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><Icon name="right" size={16} /></button>
+                    <button onClick={() => setSelectedDate(today)} className="shrink-0 rounded-lg border border-slate-200 px-2.5 py-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 sm:ml-1 sm:px-3">Today</button>
                   </div>
-                  <div className="flex rounded-lg bg-slate-100 p-1">{(["Day", "Week", "Month"] as const).map((mode) => <button key={mode} onClick={() => setCalendarMode(mode)} className={`rounded-md px-3 py-1.5 text-[11px] font-semibold ${calendarMode === mode ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>{mode}</button>)}</div>
+                  <div className="flex w-full rounded-lg bg-slate-100 p-1 sm:w-auto">{(["Day", "Week", "Month"] as const).map((mode) => <button key={mode} onClick={() => setCalendarMode(mode)} className={`min-h-10 flex-1 rounded-md px-2 py-1.5 text-[11px] font-semibold sm:flex-none sm:px-3 ${calendarMode === mode ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>{mode}</button>)}</div>
                 </div>
                 <CalendarView mode={calendarMode} selectedDate={selectedDate} today={today} duties={store.duties} staff={store.staff} onSelect={(date) => { setSelectedDate(date); if (store.duties.some((duty) => duty.date === date)) navigateToSection("Checklist", { date }); }} onAdd={(date) => setDutyModal(createDutyDraft(date))} onEdit={(duty) => setDutyModal({ id: duty.id, startDate: duty.date, endDate: duty.date, repeatWeekly: false, repeatDays: [], staffIds: duty.staffIds, taskIds: duty.taskIds })} />
               </section>
@@ -702,7 +714,7 @@ export default function Dashboard({ section }: { section: Section }) {
                       />
                     </label>
                   </div>
-                  <div className="overflow-x-auto">
+                  <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[650px] text-left">
                       <thead>
                         <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -764,6 +776,51 @@ export default function Dashboard({ section }: { section: Section }) {
                         )}
                       </tbody>
                     </table>
+                  </div>
+                  <div className="divide-y divide-slate-100 sm:hidden">
+                    {filteredStaff.map((person, index) => {
+                      const dutyCount = store.duties.filter(
+                        (duty) => duty.date >= today && duty.staffIds.includes(person.id),
+                      ).length;
+                      const avatarColors = [
+                        "bg-indigo-100 text-indigo-700",
+                        "bg-emerald-100 text-emerald-700",
+                        "bg-amber-100 text-amber-700",
+                        "bg-rose-100 text-rose-700",
+                        "bg-sky-100 text-sky-700",
+                      ];
+                      return (
+                        <article key={person.id} className="p-4">
+                          <div className="flex items-start gap-3">
+                            <Avatar name={person.name} color={avatarColors[index % avatarColors.length]} />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className={`text-sm font-semibold ${person.active ? "text-slate-800" : "text-slate-400"}`}>{person.name}</p>
+                                <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${person.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                                  <span className={`h-1.5 w-1.5 rounded-full ${person.active ? "bg-emerald-500" : "bg-slate-400"}`} />
+                                  {person.active ? "Active" : "Inactive"}
+                                </span>
+                              </div>
+                              <p className="mt-1 break-all text-xs text-slate-500">{person.email}</p>
+                              <p className="mt-2 text-xs text-slate-600">{dutyCount} upcoming {dutyCount === 1 ? "duty" : "duties"}</p>
+                              <div className="mt-3 grid grid-cols-[auto_1fr] gap-2">
+                                <button onClick={() => setStaffModal(person)} aria-label={`Edit ${person.name}`} className="flex min-h-11 items-center justify-center rounded-lg border border-slate-200 px-3 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700">
+                                  <Icon name="edit" size={15} />
+                                </button>
+                                <button
+                                  onClick={() => toggleStaff(person)}
+                                  disabled={updatingStaffId !== null}
+                                  className={`min-h-11 rounded-lg px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${person.active ? "border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"}`}
+                                >
+                                  {updatingStaffId === person.id ? "Saving..." : person.active ? "Deactivate" : "Reactivate"}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
                     {teamLoading && <p role="status" className="p-6 text-center text-xs text-slate-500">Loading team from profiles...</p>}
                     {!teamLoading && teamError && <p role="alert" className="m-4 rounded-xl border border-rose-100 bg-rose-50 p-4 text-xs text-rose-700">{teamError}</p>}
                     {!teamLoading && !teamError && !store.staff.length && (
@@ -776,7 +833,6 @@ export default function Dashboard({ section }: { section: Section }) {
                         </button>
                       </div>
                     )}
-                  </div>
                 </section>
               </>
             )}
@@ -987,9 +1043,9 @@ export default function Dashboard({ section }: { section: Section }) {
               <p className="mt-2 text-[10px] text-slate-500">{dutyModal.taskIds.length} selected</p>
             </fieldset>
           </div>
-          <div className="flex justify-between gap-2 border-t border-slate-100 pt-4">
-            {dutyModal.id ? <button type="button" onClick={async () => { const duty = store.duties.find((item) => item.id === dutyModal.id); if (duty && await deleteDuty(duty)) setDutyModal(null); }} className="inline-flex items-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"><Icon name="trash" size={14} />Remove duty</button> : <span />}
-            <div className="flex gap-2"><button type="button" onClick={() => setDutyModal(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button><button type="submit" className="rounded-xl bg-[#172543] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#24375d]">{dutyModal.id ? "Save changes" : dutyModal.repeatWeekly ? "Assign recurring duties" : "Assign duty"}</button></div>
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            {dutyModal.id ? <button type="button" onClick={async () => { const duty = store.duties.find((item) => item.id === dutyModal.id); if (duty && await deleteDuty(duty)) setDutyModal(null); }} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 sm:justify-start"><Icon name="trash" size={14} />Remove duty</button> : <span className="hidden sm:block" />}
+            <div className="grid grid-cols-2 gap-2 sm:flex"><button type="button" onClick={() => setDutyModal(null)} className="min-h-11 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 sm:px-4">Cancel</button><button type="submit" className="min-h-11 rounded-xl bg-[#172543] px-2 py-2.5 text-xs font-semibold text-white hover:bg-[#24375d] sm:px-4">{dutyModal.id ? "Save changes" : dutyModal.repeatWeekly ? "Assign recurring duties" : "Assign duty"}</button></div>
           </div>
         </form>
       </Modal>}
@@ -1004,7 +1060,7 @@ export default function Dashboard({ section }: { section: Section }) {
             <label className="block"><span className="mb-2 block text-xs font-semibold text-slate-700">Confirm password</span><input name="confirmPassword" required type="password" minLength={8} maxLength={72} autoComplete="new-password" className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" /></label>
           </>}
           {staffFormMessage && <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-3.5 py-3 text-xs text-rose-700">{staffFormMessage}</p>}
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" disabled={isSavingStaff} onClick={() => setStaffModal(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">Cancel</button><button type="submit" disabled={isSavingStaff} className="rounded-xl bg-[#172543] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#24375d] disabled:cursor-not-allowed disabled:opacity-60">{isSavingStaff ? staffModal === "new" ? "Creating account..." : "Saving changes..." : staffModal === "new" ? "Create staff account" : "Save changes"}</button></div>
+          <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 sm:flex sm:justify-end"><button type="button" disabled={isSavingStaff} onClick={() => setStaffModal(null)} className="min-h-11 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4">Cancel</button><button type="submit" disabled={isSavingStaff} className="min-h-11 rounded-xl bg-[#172543] px-2 py-2.5 text-xs font-semibold text-white hover:bg-[#24375d] disabled:cursor-not-allowed disabled:opacity-60 sm:px-4">{isSavingStaff ? staffModal === "new" ? "Creating account..." : "Saving changes..." : staffModal === "new" ? "Create staff account" : "Save changes"}</button></div>
         </form>
       </Modal>}
       {taskModal && <Modal title={taskModal === "new" ? "Add cleaning task" : "Edit cleaning task"} onClose={() => { if (!isSavingTask) setTaskModal(null); }}>
@@ -1018,9 +1074,9 @@ export default function Dashboard({ section }: { section: Section }) {
             <textarea name="taskDescription" maxLength={500} rows={3} defaultValue={taskModal === "new" ? "" : taskModal.description} placeholder="Add any useful instructions for this task." className="w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
           </label>
           {taskFormMessage && <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-3.5 py-3 text-xs text-rose-700">{taskFormMessage}</p>}
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-            <button type="button" disabled={isSavingTask} onClick={() => setTaskModal(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">Cancel</button>
-            <button type="submit" disabled={isSavingTask} className="rounded-xl bg-[#172543] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#24375d] disabled:cursor-not-allowed disabled:opacity-60">{isSavingTask ? "Saving task..." : taskModal === "new" ? "Add task" : "Save changes"}</button>
+          <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 sm:flex sm:justify-end">
+            <button type="button" disabled={isSavingTask} onClick={() => setTaskModal(null)} className="min-h-11 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4">Cancel</button>
+            <button type="submit" disabled={isSavingTask} className="min-h-11 rounded-xl bg-[#172543] px-2 py-2.5 text-xs font-semibold text-white hover:bg-[#24375d] disabled:cursor-not-allowed disabled:opacity-60 sm:px-4">{isSavingTask ? "Saving task..." : taskModal === "new" ? "Add task" : "Save changes"}</button>
           </div>
         </form>
       </Modal>}
@@ -1084,18 +1140,18 @@ function CalendarView({ mode, selectedDate, today, duties, staff, onSelect, onAd
   }
   const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   return <div className={mode === "Month" ? "grid grid-cols-7 border-l border-t border-slate-100" : "grid grid-cols-1 gap-2 md:grid-cols-7"}>
-    {mode === "Month" && weekDays.map((day) => <div key={day} className="border-b border-r border-slate-100 px-2 py-2 text-center text-[10px] font-bold uppercase text-slate-400">{day}</div>)}
+    {mode === "Month" && weekDays.map((day) => <div key={day} className="border-b border-r border-slate-100 px-0.5 py-2 text-center text-[8px] font-bold uppercase text-slate-400 sm:px-2 sm:text-[10px]">{day}</div>)}
     {dates.map((date) => {
       const dayDuties = duties.filter((item) => item.date === date);
       const isOutside = mode === "Month" && new Date(`${date}T12:00:00`).getMonth() !== selected.getMonth();
-      return <div key={date} className={`${mode === "Month" ? "min-h-[112px] border-b border-r border-slate-100 p-2" : "min-h-[190px] rounded-xl border border-slate-100 p-3"} ${isOutside ? "bg-slate-50/70" : "bg-white"} ${date === selectedDate ? "ring-2 ring-inset ring-indigo-300" : ""} ${mode === "Week" ? "hover:border-indigo-200 hover:bg-indigo-50/30" : ""}`}>
-        <div className="flex items-center justify-between"><button onClick={(event) => { event.stopPropagation(); onSelect(date); }} className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${date === today ? "bg-[#172543] text-white" : isOutside ? "text-slate-300" : "text-slate-600"}`}>{new Date(`${date}T12:00:00`).getDate()}</button>{mode === "Week" && <button onClick={(event) => { event.stopPropagation(); onAdd(date); }} aria-label={`Add duty on ${date}`} className="flex h-6 w-6 items-center justify-center rounded-md text-slate-300 hover:bg-indigo-100 hover:text-indigo-700"><Icon name="plus" size={14} /></button>}</div>
+      return <div key={date} className={`${mode === "Month" ? "min-h-[76px] border-b border-r border-slate-100 p-1 sm:min-h-[112px] sm:p-2" : "min-h-[190px] rounded-xl border border-slate-100 p-3"} ${isOutside ? "bg-slate-50/70" : "bg-white"} ${date === selectedDate ? "ring-2 ring-inset ring-indigo-300" : ""} ${mode === "Week" ? "hover:border-indigo-200 hover:bg-indigo-50/30" : ""}`}>
+        <div className="flex items-center justify-between"><button onClick={(event) => { event.stopPropagation(); onSelect(date); }} className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold sm:h-7 sm:w-7 sm:text-xs ${date === today ? "bg-[#172543] text-white" : isOutside ? "text-slate-300" : "text-slate-600"}`}>{new Date(`${date}T12:00:00`).getDate()}</button>{mode === "Week" && <button onClick={(event) => { event.stopPropagation(); onAdd(date); }} aria-label={`Add duty on ${date}`} className="flex h-6 w-6 items-center justify-center rounded-md text-slate-300 hover:bg-indigo-100 hover:text-indigo-700"><Icon name="plus" size={14} /></button>}</div>
         {dayDuties.length ? <div className="mt-2 space-y-1.5">
           {dayDuties.map((duty, dutyIndex) => {
             const assigned = duty.staffIds.map((id) => staff.find((person) => person.id === id)).filter((person): person is Staff => Boolean(person));
-            return <button key={duty.id} onClick={(event) => { event.stopPropagation(); onEdit(duty); }} className={`w-full rounded-lg bg-[#eff5e7] p-2 text-left hover:bg-[#e6f1d8] ${mode === "Month" ? "p-1.5" : ""}`}>
-              <span className="block text-[9px] font-bold text-[#527337]">Duty {dutyIndex + 1}</span>
-              <span className="mt-1 block truncate text-[10px] font-semibold text-slate-700">{assigned.map((person) => person.name.split(" ")[0]).join(", ")}</span>
+            return <button key={duty.id} onClick={(event) => { event.stopPropagation(); onEdit(duty); }} className={`w-full min-w-0 rounded-lg bg-[#eff5e7] p-2 text-left hover:bg-[#e6f1d8] ${mode === "Month" ? "p-1 sm:p-1.5" : ""}`}>
+              <span className="block text-[8px] font-bold text-[#527337] sm:text-[9px]">Duty {dutyIndex + 1}</span>
+              <span className="mt-1 block truncate text-[9px] font-semibold text-slate-700 sm:text-[10px]">{assigned.map((person) => person.name.split(" ")[0]).join(", ")}</span>
               {mode === "Week" && <span className="mt-1 block text-[9px] text-slate-500">{duty.completedTaskIds.filter((id) => duty.taskIds.includes(id)).length}/{duty.taskIds.length} tasks done</span>}
             </button>;
           })}
@@ -1106,5 +1162,5 @@ function CalendarView({ mode, selectedDate, today, duties, staff, onSelect, onAd
 }
 
 function Modal({ title, onClose, children, className = "max-w-md" }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
-  return <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#101b36]/45 px-4 py-6 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="modal-title" className={`max-h-full w-full ${className} overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6`}><div className="mb-5 flex items-center justify-between"><h2 id="modal-title" className="text-base font-bold text-[#17233c]">{title}</h2><button type="button" onClick={onClose} aria-label="Close dialog" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><Icon name="close" size={17} /></button></div>{children}</section></div>;
+  return <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#101b36]/45 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-labelledby="modal-title" className={`max-h-[calc(100dvh-1.5rem)] w-full ${className} overscroll-contain overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:max-h-[calc(100vh-3rem)] sm:p-6`}><div className="mb-4 flex items-center justify-between gap-3 sm:mb-5"><h2 id="modal-title" className="text-base font-bold text-[#17233c]">{title}</h2><button type="button" onClick={onClose} aria-label="Close dialog" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"><Icon name="close" size={17} /></button></div>{children}</section></div>;
 }
