@@ -1,12 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { RowDataPacket } from "mysql2/promise";
 import { clearSession, createSession, verifyPassword } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getDb, query } from "@/lib/db";
 
-type LoginRow = RowDataPacket & {
-  id: number | string;
+type LoginRow = {
+  id: string;
   password: string;
   role: string;
   is_active: number | boolean;
@@ -22,7 +21,9 @@ export async function signIn(email: string, password: string) {
   }
 
   try {
-    const [rows] = await getDb().execute<LoginRow[]>(
+    const db = await getDb();
+    const rows = await query<LoginRow>(
+      db,
       `SELECT profiles.id, profiles.password, LOWER(roles.role_name) AS role, profiles.is_active
        FROM profiles
        INNER JOIN roles ON roles.id = profiles.role_id
@@ -39,12 +40,12 @@ export async function signIn(email: string, password: string) {
       return { success: false as const, message: "This account does not have a supported role." };
     }
 
-    await createSession(String(user.id));
+    await createSession(user.id);
     return { success: true as const, destination: role === "admin" ? "/admin" : "/staff" };
   } catch {
     return {
       success: false as const,
-      message: "Unable to sign in because of a server or local database error. Check your .env.local settings and Laragon MySQL service.",
+      message: "Unable to sign in because of a server or database error. Check the Cloudflare D1 configuration.",
     };
   }
 }

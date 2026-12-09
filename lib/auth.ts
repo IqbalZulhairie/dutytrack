@@ -3,8 +3,7 @@ import "server-only";
 import { compare, hash } from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import type { RowDataPacket } from "mysql2/promise";
-import { getDb } from "./db";
+import { createId, execute, getDb, query } from "./db";
 
 const SESSION_COOKIE = "duty_track_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7;
@@ -16,8 +15,8 @@ export type AuthUser = {
   role: "admin" | "staff";
 };
 
-type ProfileRow = RowDataPacket & {
-  id: number | string;
+type ProfileRow = {
+  id: string;
   full_name: string;
   email: string;
   role: string;
@@ -45,9 +44,11 @@ export async function verifyPassword(password: string, passwordHash: string) {
 export async function createSession(userId: string) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DURATION_SECONDS * 1000);
-  await getDb().execute(
-    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
-    [hashSessionToken(token), userId, expiresAt],
+  const db = await getDb();
+  await execute(
+    db,
+    "INSERT INTO sessions (id, token_hash, user_id, expires_at) VALUES (?, ?, ?, ?)",
+    [createId(), hashSessionToken(token), userId, expiresAt.toISOString()],
   );
 
   const cookieStore = await cookies();
@@ -66,7 +67,8 @@ export async function clearSession() {
   cookieStore.delete(SESSION_COOKIE);
 
   if (token) {
-    await getDb().execute("DELETE FROM sessions WHERE token_hash = ?", [hashSessionToken(token)]);
+    const db = await getDb();
+    await execute(db, "DELETE FROM sessions WHERE token_hash = ?", [hashSessionToken(token)]);
   }
 }
 
@@ -74,12 +76,15 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const [rows] = await getDb().execute<ProfileRow[]>(
+  const db = await getDb();
+  const rows = await query<ProfileRow>(
+    db,
     `SELECT profiles.id, profiles.full_name, profiles.email, LOWER(roles.role_name) AS role
      FROM sessions
      INNER JOIN profiles ON profiles.id = sessions.user_id
      INNER JOIN roles ON roles.id = profiles.role_id
-     WHERE sessions.token_hash = ? AND sessions.expires_at > UTC_TIMESTAMP() AND profiles.is_active = 1
+     WHERE sessions.token_hash = ? AND julianday(sessions.expires_at) > julianday('now')
+       AND profiles.is_active = 1
      LIMIT 1`,
     [hashSessionToken(token)],
   );
@@ -88,7 +93,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const role = user.role.toLowerCase();
   if (role !== "admin" && role !== "staff") return null;
 
-  return { id: String(user.id), name: user.full_name, email: user.email, role };
+  return { id: user.id, name: user.full_name, email: user.email, role };
 }
 
 export async function requireUser() {
@@ -104,13 +109,15 @@ export async function requireAdmin() {
 }
 
 export async function isInitialAdminSetupRequired() {
-  const [rows] = await getDb().query<RowDataPacket[]>(
+  const db = await getDb();
+  const rows = await query<{ admin_count: number }>(
+    db,
     `SELECT COUNT(*) AS admin_count
      FROM profiles
      INNER JOIN roles ON roles.id = profiles.role_id
      WHERE LOWER(roles.role_name) = 'admin'`,
   );
-  return Number(rows[0]?.admin_count ?? 0) === 0;
+  return rows[0]?.admin_count === 0;
 }
 
 export { SESSION_COOKIE };

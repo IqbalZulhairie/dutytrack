@@ -1,8 +1,7 @@
 "use server";
 
-import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { getCurrentUser, hashPassword } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { createId, execute, getDb, isUniqueConstraintError, query } from "@/lib/db";
 
 export type RegisterUserState = {
   status: "idle" | "success" | "error";
@@ -54,29 +53,29 @@ export async function registerUser(
 
   try {
     const passwordHash = await hashPassword(password);
-    const db = getDb();
-    const [roleRows] = await db.execute<RowDataPacket[]>(
+    const db = await getDb();
+    const roleRows = await query<{ id: string }>(
+      db,
       "SELECT id FROM roles WHERE LOWER(role_name) = 'staff' LIMIT 1",
     );
     if (!roleRows[0]) return { status: "error", message: "The Staff role is missing from the roles table." };
 
-    const [result] = await db.execute<ResultSetHeader>(
-      `INSERT INTO profiles (full_name, staff_id, email, password, role_id, is_active)
-       VALUES (?, ?, ?, ?, ?, 1)`,
-      [fullName, staffId, email, passwordHash, roleRows[0].id],
+    const id = createId();
+    await execute(
+      db,
+      `INSERT INTO profiles (id, full_name, staff_id, email, password, role_id, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, 1)`,
+      [id, fullName, staffId, email, passwordHash, roleRows[0].id],
     );
-    if (result.affectedRows !== 1) {
-      return { status: "error", message: "The staff profile was not created." };
-    }
 
     return {
       status: "success",
       message: `${fullName} was registered successfully.`,
-      createdUser: { id: String(result.insertId), fullName, staffId, email },
+      createdUser: { id, fullName, staffId, email },
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "The database request failed.";
-    if (error && typeof error === "object" && "code" in error && error.code === "ER_DUP_ENTRY") {
+    if (isUniqueConstraintError(error)) {
       return { status: "error", message: "A user with that email address or staff ID already exists." };
     }
     return { status: "error", message: `Could not create the staff account: ${message}` };

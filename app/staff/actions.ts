@@ -1,37 +1,25 @@
 "use server";
 
-import type { RowDataPacket } from "mysql2/promise";
 import { requireUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
-import { updateDutyScheduleStatus } from "@/lib/duty-schedule-status";
+import { getDateKey } from "@/lib/date";
+import { batch, getDb, isValidId, query } from "@/lib/db";
+import { dutyScheduleStatusStatement } from "@/lib/duty-schedule-status";
 
-type DutyRow = RowDataPacket & {
-  id: number | string;
-};
-
-type ScheduleTaskRow = RowDataPacket & {
-  task_id: number | string;
+type ScheduleTaskRow = {
+  task_id: string;
   status: "Pending" | "Completed";
 };
 
-type TaskRow = RowDataPacket & {
-  id: number | string;
-};
-
 function readDutyId(value: unknown): string {
-  const dutyId = typeof value === "number" ? String(value) : value;
-  if (typeof dutyId !== "string" || !/^[1-9]\d*$/.test(dutyId) || !Number.isSafeInteger(Number(dutyId))) {
-    throw new Error("Invalid duty ID.");
-  }
-  return dutyId;
+  const id = typeof value === "number" ? String(value) : value;
+  if (!isValidId(id)) throw new Error("Invalid duty ID.");
+  return id;
 }
 
 function readTaskId(value: unknown): string {
-  const taskId = typeof value === "number" ? String(value) : value;
-  if (typeof taskId !== "string" || !/^[1-9]\d*$/.test(taskId) || !Number.isSafeInteger(Number(taskId))) {
-    throw new Error("Invalid cleaning task ID.");
-  }
-  return taskId;
+  const id = typeof value === "number" ? String(value) : value;
+  if (!isValidId(id)) throw new Error("Invalid cleaning task ID.");
+  return id;
 }
 
 export async function toggleMyDutyTask(dutyId: string, taskId: string): Promise<string[]> {
@@ -39,57 +27,59 @@ export async function toggleMyDutyTask(dutyId: string, taskId: string): Promise<
   if (user.role !== "staff") throw new Error("Staff access is required.");
   const dutyKey = readDutyId(dutyId);
   const taskKey = readTaskId(taskId);
+  const db = await getDb();
+  const today = await getDateKey();
 
-  const connection = await getDb().getConnection();
-  let transactionStarted = false;
-  try {
-    await connection.beginTransaction();
-    transactionStarted = true;
-    const [taskRows] = await connection.execute<TaskRow[]>(
+  const [taskRows, dutyRows, assignmentRows, scheduleTaskRows] = await Promise.all([
+    query<{ id: string }>(
+      db,
       "SELECT id FROM cleaning_tasks WHERE id = ? AND is_active = 1 LIMIT 1",
       [taskKey],
-    );
-    if (!taskRows[0]) throw new Error("The cleaning task is no longer active.");
-
-    const [dutyRows] = await connection.execute<DutyRow[]>(
-      `SELECT id
-       FROM duty_schedules
-       WHERE id = ? AND duty_date = CURDATE()
-       FOR UPDATE`,
-      [dutyKey],
-    );
-    if (!dutyRows[0]) throw new Error("No cleaning duty is assigned for today.");
-    const [assignmentRows] = await connection.execute<RowDataPacket[]>(
+    ),
+    query<{ id: string }>(
+      db,
+      "SELECT id FROM duty_schedules WHERE id = ? AND duty_date = ? LIMIT 1",
+      [dutyKey, today],
+    ),
+    query<{ id: string }>(
+      db,
       "SELECT id FROM duty_assignments WHERE schedule_id = ? AND staff_id = ? LIMIT 1",
       [dutyKey, user.id],
-    );
-    if (!assignmentRows[0]) {
-      throw new Error("You are not assigned to this cleaning duty.");
-    }
-    const [scheduleTaskRows] = await connection.execute<ScheduleTaskRow[]>(
-      "SELECT task_id, status FROM schedule_tasks WHERE schedule_id = ? AND task_id = ? FOR UPDATE",
+    ),
+    query<ScheduleTaskRow>(
+      db,
+      "SELECT task_id, status FROM schedule_tasks WHERE schedule_id = ? AND task_id = ? LIMIT 1",
       [dutyKey, taskKey],
-    );
-    if (!scheduleTaskRows[0]) {
-      throw new Error("The cleaning task is not assigned to this duty.");
-    }
+    ),
+  ]);
+  if (!taskRows[0]) throw new Error("The cleaning task is no longer active.");
+  if (!dutyRows[0]) throw new Error("No cleaning duty is assigned for today.");
+  if (!assignmentRows[0]) throw new Error("You are not assigned to this cleaning duty.");
+  const task = scheduleTaskRows[0];
+  if (!task) throw new Error("The cleaning task is not assigned to this duty.");
 
-    await connection.execute(
-      "UPDATE schedule_tasks SET status = ? WHERE schedule_id = ? AND task_id = ?",
-      [scheduleTaskRows[0].status === "Completed" ? "Pending" : "Completed", dutyKey, taskKey],
-    );
-    const [completedRows] = await connection.execute<ScheduleTaskRow[]>(
-      "SELECT task_id, status FROM schedule_tasks WHERE schedule_id = ? AND status = 'Completed'",
-      [dutyKey],
-    );
-    await updateDutyScheduleStatus(connection, dutyKey);
-    await connection.commit();
-    transactionStarted = false;
-    return completedRows.map((row) => String(row.task_id));
-  } catch (error) {
-    if (transactionStarted) await connection.rollback();
-    throw error;
-  } finally {
-    connection.release();
+  const results = await batch(db, [
+    {
+      sql: `UPDATE schedule_tasks
+            SET status = ?
+            WHERE schedule_id = ? AND task_id = ? AND status = ?`,
+      values: [
+        task.status === "Completed" ? "Pending" : "Completed",
+        dutyKey,
+        taskKey,
+        task.status,
+      ],
+    },
+    dutyScheduleStatusStatement(dutyKey),
+  ]);
+  if (results[0]?.meta.changes !== 1) {
+    throw new Error("The cleaning task changed at the same time. Refresh and try again.");
   }
+
+  const completedRows = await query<ScheduleTaskRow>(
+    db,
+    "SELECT task_id, status FROM schedule_tasks WHERE schedule_id = ? AND status = 'Completed'",
+    [dutyKey],
+  );
+  return completedRows.map((row) => row.task_id);
 }

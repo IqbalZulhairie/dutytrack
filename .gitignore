@@ -16,6 +16,10 @@
 # next.js
 /.next/
 /out/
+/.open-next/
+/.wrangler/
+/database/d1-import.sql
+.dev.vars
 
 # production
 /build

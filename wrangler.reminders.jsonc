@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "duty-track-reminders",
+  "main": "workers/duty-reminders.ts",
+  "compatibility_date": "2025-03-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "duty-track",
+      "database_id": "00000000-0000-0000-0000-000000000001"
+    }
+  ],
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    "REMINDER_TIMEZONE": "Asia/Kuala_Lumpur"
+  }
+}
