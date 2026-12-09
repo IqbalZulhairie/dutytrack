@@ -36,8 +36,18 @@ declare global {
     scheduledTime: number;
   }
 
+  interface CloudflareEmailBinding {
+    send(message: {
+      from: string;
+      to: string;
+      subject: string;
+      html: string;
+      text: string;
+    }): Promise<{ messageId: string }>;
+  }
+
   interface CloudflareEnv {
-    RESEND_API_KEY: string;
-    RESEND_FROM_EMAIL: string;
+    EMAIL: CloudflareEmailBinding;
+    REMINDER_FROM_EMAIL: string;
   }
 }

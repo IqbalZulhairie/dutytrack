@@ -65,13 +65,10 @@ Duty Track is a cleaning-duty dashboard for office teams. Administrators manage 
    npx wrangler d1 execute duty-track --remote --file=database/d1-import.sql
    ```
 
-4. Add Resend credentials to both Workers. `RESEND_FROM_EMAIL` must be a sender verified by Resend:
+4. Onboard your sender domain in Cloudflare Email Service, then configure the sender address for the reminder Worker:
 
    ```bash
-   npx wrangler secret put RESEND_API_KEY --name duty-track
-   npx wrangler secret put RESEND_FROM_EMAIL --name duty-track
-   npx wrangler secret put RESEND_API_KEY --name duty-track-reminders
-   npx wrangler secret put RESEND_FROM_EMAIL --name duty-track-reminders
+   npx wrangler secret put REMINDER_FROM_EMAIL --name duty-track-reminders
    ```
 
 5. Deploy the app and scheduled reminder Worker:
@@ -81,7 +78,7 @@ Duty Track is a cleaning-duty dashboard for office teams. Administrators manage 
    npm run deploy:reminders
    ```
 
-The reminder Worker checks every minute, uses `REMINDER_TIMEZONE` (default `Asia/Kuala_Lumpur`) and the administrator-configured reminder time, and uses D1 delivery records plus Resend idempotency keys to avoid duplicate sends. Set the same `REMINDER_TIMEZONE` value on both Workers if changing the default.
+The reminder Worker checks every minute, uses `REMINDER_TIMEZONE` (default `Asia/Kuala_Lumpur`) and the administrator-configured reminder time, and sends through the Cloudflare Email Service `EMAIL` binding. D1 delivery records prevent duplicate sends when a delivery has already been recorded. Set the same `REMINDER_TIMEZONE` value on both Workers if changing the default.
 
 To preview the scheduled Worker locally, run:
 
@@ -89,8 +86,8 @@ To preview the scheduled Worker locally, run:
 npx wrangler dev --config wrangler.reminders.jsonc --test-scheduled
 ```
 
-For local scheduled delivery, add `RESEND_API_KEY` and `RESEND_FROM_EMAIL` to `.dev.vars` and trigger the schedule through Wrangler's local test endpoint. This sends real email. The manual test-email page remains disabled in production.
+For local scheduled testing, add `REMINDER_FROM_EMAIL` to `.dev.vars` and trigger the schedule through Wrangler's local test endpoint. By default, Wrangler simulates email delivery locally without sending real email. To send real email during local testing, configure the `EMAIL` binding with `"remote": true` in `wrangler.reminders.jsonc`; this sends real messages to real recipients.
 
 ## Email test page
 
-For local testing, set `RESEND_API_KEY`, `RESEND_TEST_RECIPIENT`, and optionally `RESEND_FROM_EMAIL` in `.env.local`. The recipient is fixed by server configuration. Open `/admin/user/resend` and click **Send one test email**. This sends immediately, does not create a duty, and is disabled in production.
+The local-only `/admin/resend` test page still uses Resend; it does not test the scheduled reminder Worker's Cloudflare Email Service binding. For local testing of that page, set `RESEND_API_KEY`, `RESEND_TEST_RECIPIENT`, and optionally `RESEND_FROM_EMAIL` in `.env.local`. The recipient is fixed by server configuration. This sends immediately, does not create a duty, and is disabled in production.

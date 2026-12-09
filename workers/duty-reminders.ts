@@ -39,12 +39,6 @@ type ReminderTask = {
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function isValidSender(value: string) {
-  if (emailPattern.test(value)) return true;
-  const displayNameAddress = value.match(/^(.+?)\s*<([^<>]+)>$/);
-  return Boolean(displayNameAddress?.[1].trim() && emailPattern.test(displayNameAddress[2]));
-}
-
 function getLocalDateTime(timezone: string, date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: timezone,
@@ -169,35 +163,11 @@ async function sendReminder(
   timezone: string,
 ) {
   const message = getReminderEmail(recipient, duty.date, tasks, assignedStaff, timezone);
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": `duty-reminder-${duty.id}-${recipient.id}-${duty.date}`,
-    },
-    body: JSON.stringify({
-      from: env.RESEND_FROM_EMAIL,
-      to: [recipient.email],
-      ...message,
-    }),
-    signal: AbortSignal.timeout(15000),
+  await env.EMAIL.send({
+    from: env.REMINDER_FROM_EMAIL.trim(),
+    to: recipient.email,
+    ...message,
   });
-
-  const responseText = await response.text();
-  let payload: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(responseText);
-    if (typeof parsed === "object" && parsed !== null) {
-      payload = parsed as Record<string, unknown>;
-    }
-  } catch {
-    if (response.ok) return;
-  }
-  if (!response.ok) {
-    const detail = typeof payload.message === "string" ? payload.message : `HTTP ${response.status}`;
-    throw new Error(`Resend rejected the email: ${detail}`);
-  }
 }
 
 export async function sendDueReminders(env: CloudflareEnv) {
@@ -215,9 +185,9 @@ export async function sendDueReminders(env: CloudflareEnv) {
   const [hour, minute] = reminderTime.split(":").map(Number);
   if (dateTime.minutesAfterMidnight < hour * 60 + minute) return;
 
-  if (!env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not configured.");
-  if (!env.RESEND_FROM_EMAIL || !isValidSender(env.RESEND_FROM_EMAIL.trim())) {
-    throw new Error("Set RESEND_FROM_EMAIL to a verified Resend sender address.");
+  if (!env.EMAIL) throw new Error("The Cloudflare Email Service binding 'EMAIL' is not configured.");
+  if (!env.REMINDER_FROM_EMAIL || !emailPattern.test(env.REMINDER_FROM_EMAIL.trim())) {
+    throw new Error("Set REMINDER_FROM_EMAIL to a sender address onboarded to Cloudflare Email Service.");
   }
 
   const [dutyRows, staffRows, assignmentRows, taskRows] = await Promise.all([
