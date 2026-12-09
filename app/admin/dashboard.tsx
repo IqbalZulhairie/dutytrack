@@ -607,9 +607,9 @@ export default function Dashboard({ section }: { section: Section }) {
                                 <p className="text-xs font-bold text-slate-700">Duty {dutyIndex + 1}</p>
                                 <p className="text-[10px] font-semibold text-slate-500">{completedTaskCount(duty)} of {dutyTasks.length} complete</p>
                               </div>
-                              <div className="flex flex-wrap gap-3">
+                              <div className="flex flex-col gap-2">
                                 {duty.staffIds.map((id) => store.staff.find((person) => person.id === id)).filter((person): person is Staff => Boolean(person)).map((person, index) => (
-                                  <div key={person.id} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#f7f8fc] p-3 sm:min-w-[190px]">
+                                  <div key={person.id} className="flex w-full min-w-0 items-center gap-3 rounded-xl bg-[#f7f8fc] p-3">
                                     <Avatar name={person.name} color={["bg-indigo-100 text-indigo-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-700"][index % 3]} />
                                     <div className="min-w-0"><p className="truncate text-sm font-semibold">{person.name}</p><p className="truncate text-[11px] text-slate-500">{person.email}</p></div>
                                     <span className="ml-auto rounded-full bg-white px-2 py-1 text-[9px] font-semibold text-emerald-700">Assigned</span>
