@@ -22,12 +22,6 @@
 			"binding": "DB",
 			"database_name": "duty-track",
 			"database_id": "00000000-0000-0000-0000-000000000001"
-		},
-		{
-			"binding": "duty_track",
-			"database_name": "duty-track",
-			"database_id": "2ef11acd-954b-4cb4-9a68-f7b6e2787f12",
-			"remote": true
 		}
 	],
 	"vars": {

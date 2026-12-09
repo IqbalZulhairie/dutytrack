@@ -495,11 +495,6 @@ export default function Dashboard({ section }: { section: Section }) {
     }
   }
 
-  const selectedDuties = store.duties.filter((duty) => duty.date === selectedDate);
-  const selectedStaff = [...new Set(selectedDuties.flatMap((duty) => duty.staffIds))]
-    .map((id) => store.staff.find((person) => person.id === id))
-    .filter((person): person is Staff => Boolean(person));
-
   return (
     <div className="min-h-screen bg-[#f7f8fc] text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-[248px] flex-col bg-[#101b36] px-5 py-6 text-white lg:flex">
