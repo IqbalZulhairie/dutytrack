@@ -24,7 +24,18 @@
 			"database_id": "2ef11acd-954b-4cb4-9a68-f7b6e2787f12"
 		}
 	],
+
+	"send_email": [
+    {
+      "name": "EMAIL",
+      "remote": true
+    }
+  ],
+  
 	"vars": {
 		"REMINDER_TIMEZONE": "Asia/Kuala_Lumpur"
 	}
+
+  
+
 }
