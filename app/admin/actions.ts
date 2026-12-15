@@ -20,6 +20,7 @@ type StaffRow = {
   staff_id: string | null;
   email: string;
   is_active: number | boolean;
+  is_available: number | boolean;
 };
 
 type TaskRow = {
@@ -56,6 +57,7 @@ function mapStaff(row: StaffRow): Staff {
     email: row.email,
     staffId: row.staff_id ?? undefined,
     active: Boolean(row.is_active),
+    available: Boolean(row.is_available),
   };
 }
 
@@ -137,7 +139,7 @@ export async function getDashboardData(): Promise<Store> {
   const [staffRows, taskRows, dutyRows, assignmentRows, scheduleTaskRows, reminderRows] = await Promise.all([
     query<StaffRow>(
       db,
-      `SELECT profiles.id, profiles.full_name, profiles.staff_id, profiles.email, profiles.is_active
+      `SELECT profiles.id, profiles.full_name, profiles.staff_id, profiles.email, profiles.is_active, profiles.is_available
        FROM profiles
        INNER JOIN roles ON roles.id = profiles.role_id
        WHERE LOWER(roles.role_name) = 'staff'
@@ -321,7 +323,7 @@ export async function updateStaffDetails(input: {
   );
   const rows = await query<StaffRow>(
     db,
-    `SELECT profiles.id, profiles.full_name, profiles.staff_id, profiles.email, profiles.is_active
+    `SELECT profiles.id, profiles.full_name, profiles.staff_id, profiles.email, profiles.is_active, profiles.is_available
      FROM profiles
      INNER JOIN roles ON roles.id = profiles.role_id
      WHERE profiles.id = ? AND LOWER(roles.role_name) = 'staff'
@@ -401,6 +403,34 @@ export async function toggleStaffStatus(input: {
   ]);
 }
 
+export async function toggleStaffAvailability(input: {
+  id: string;
+  available: boolean;
+}) {
+  await requireAdmin();
+  if (!input || typeof input !== "object") {
+    throw new Error("Invalid staff availability update.");
+  }
+  readProfileId(input.id);
+  if (typeof input.available !== "boolean") {
+    throw new Error("Invalid staff availability update.");
+  }
+
+  const db = await getDb();
+  const rows = await query<{ id: number | string }>(
+    db,
+    `UPDATE profiles
+     SET is_available = ?
+     WHERE id = ? AND role_id = (
+       SELECT id FROM roles WHERE LOWER(role_name) = 'staff' LIMIT 1
+     )
+     RETURNING id`,
+    [input.available ? 1 : 0, input.id],
+  );
+  if (!rows[0]) throw new Error("The staff account no longer exists.");
+  return input.available;
+}
+
 export async function saveDuty(input: {
   id?: string;
   startDate: string;
@@ -463,6 +493,7 @@ export async function saveDuty(input: {
      INNER JOIN roles ON roles.id = profiles.role_id
      WHERE LOWER(roles.role_name) = 'staff'
        AND profiles.is_active = 1
+       AND profiles.is_available = 1
        AND profiles.id IN (${staffIds.map(() => "?").join(", ")})`,
     staffIds,
   );

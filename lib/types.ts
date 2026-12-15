@@ -4,6 +4,7 @@ export type Staff = {
   email: string;
   staffId?: string;
   active: boolean;
+  available: boolean;
 };
 
 export type CleaningTask = {

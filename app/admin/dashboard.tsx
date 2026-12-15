@@ -14,6 +14,7 @@ import {
   saveReminderTime as saveReminderTimeToDatabase,
   toggleCleaningTask as toggleCleaningTaskInDatabase,
   toggleDutyTask as toggleDutyTaskInDatabase,
+  toggleStaffAvailability,
   toggleStaffStatus,
   updateStaffDetails,
 } from "./actions";
@@ -160,6 +161,7 @@ export default function Dashboard({ section }: { section: Section }) {
   const [tasksError, setTasksError] = useState("");
   const [isSavingStaff, setIsSavingStaff] = useState(false);
   const [updatingStaffId, setUpdatingStaffId] = useState<string | null>(null);
+  const [updatingAvailabilityId, setUpdatingAvailabilityId] = useState<string | null>(null);
   const [isSavingTask, setIsSavingTask] = useState(false);
   const [isSavingReminderTime, setIsSavingReminderTime] = useState(false);
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
@@ -243,6 +245,7 @@ export default function Dashboard({ section }: { section: Section }) {
     completedTaskIds: [...new Set(todayDuties.flatMap((duty) => duty.completedTaskIds))],
   } : undefined;
   const activeStaff = store.staff.filter((person) => person.active);
+  const assignableStaff = activeStaff.filter((person) => person.available);
   const filteredStaff = useMemo(
     () => store.staff.filter((person) =>
       `${person.name} ${person.email}`.toLowerCase().includes(staffSearch.toLowerCase()),
@@ -440,6 +443,7 @@ export default function Dashboard({ section }: { section: Section }) {
             email: createdUser.email,
             staffId: createdUser.staffId,
             active: true,
+            available: true,
           }],
         }));
         setToast(result.message);
@@ -492,6 +496,27 @@ export default function Dashboard({ section }: { section: Section }) {
       setToast(error instanceof Error ? error.message : "Could not update staff status.");
     } finally {
       setUpdatingStaffId(null);
+    }
+  }
+
+  async function toggleAvailability(person: Staff) {
+    if (updatingAvailabilityId) return;
+
+    const available = !person.available;
+    setUpdatingAvailabilityId(person.id);
+    try {
+      await toggleStaffAvailability({ id: person.id, available });
+      setStore((current) => ({
+        ...current,
+        staff: current.staff.map((item) =>
+          item.id === person.id ? { ...item, available } : item,
+        ),
+      }));
+      setToast(available ? `${person.name} marked available.` : `${person.name} marked unavailable.`);
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Could not update staff availability.");
+    } finally {
+      setUpdatingAvailabilityId(null);
     }
   }
 
@@ -760,6 +785,18 @@ export default function Dashboard({ section }: { section: Section }) {
                                     <Icon name="edit" size={15} />
                                   </button>
                                   <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={person.available}
+                                    aria-label={`${person.available ? "Mark" : "Mark"} ${person.name} ${person.available ? "unavailable" : "available"}`}
+                                    onClick={() => toggleAvailability(person)}
+                                    disabled={!person.active || updatingAvailabilityId !== null}
+                                    title={person.available ? "Available" : "Unavailable"}
+                                    className={`relative h-6 w-11 shrink-0 self-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${person.available ? "bg-emerald-500" : "bg-slate-300"}`}
+                                  >
+                                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition ${person.available ? "left-[22px]" : "left-0.5"}`} />
+                                  </button>
+                                  <button
                                     onClick={() => toggleStaff(person)}
                                     disabled={updatingStaffId !== null}
                                     className={`rounded-lg px-2.5 py-2 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${person.active ? "text-slate-500 hover:bg-rose-50 hover:text-rose-600" : "text-emerald-700 hover:bg-emerald-50"}`}
@@ -803,9 +840,20 @@ export default function Dashboard({ section }: { section: Section }) {
                               </div>
                               <p className="mt-1 break-all text-xs text-slate-500">{person.email}</p>
                               <p className="mt-2 text-xs text-slate-600">{dutyCount} upcoming {dutyCount === 1 ? "duty" : "duties"}</p>
-                              <div className="mt-3 grid grid-cols-[auto_1fr] gap-2">
+                              <div className="mt-3 flex flex-wrap gap-2">
                                 <button onClick={() => setStaffModal(person)} aria-label={`Edit ${person.name}`} className="flex min-h-11 items-center justify-center rounded-lg border border-slate-200 px-3 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700">
                                   <Icon name="edit" size={15} />
+                                </button>
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={person.available}
+                                  aria-label={`Mark ${person.name} ${person.available ? "unavailable" : "available"}`}
+                                  onClick={() => toggleAvailability(person)}
+                                  disabled={!person.active || updatingAvailabilityId !== null}
+                                  className={`min-h-11 rounded-lg px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${person.available ? "border border-emerald-200 bg-emerald-50 text-emerald-700" : "border border-slate-200 bg-slate-50 text-slate-600"}`}
+                                >
+                                  {updatingAvailabilityId === person.id ? "Saving..." : person.available ? "Available" : "Unavailable"}
                                 </button>
                                 <button
                                   onClick={() => toggleStaff(person)}
@@ -995,7 +1043,7 @@ export default function Dashboard({ section }: { section: Section }) {
                 Assign staff <span className="font-normal text-slate-400">(select at least 2)</span>
               </legend>
               <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
-                {activeStaff.map((person) => (
+                {assignableStaff.map((person) => (
                   <label key={person.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2.5 hover:bg-slate-50">
                     <input
                       type="checkbox"
@@ -1015,7 +1063,7 @@ export default function Dashboard({ section }: { section: Section }) {
                     </span>
                   </label>
                 ))}
-                {!activeStaff.length && <p className="p-4 text-xs text-slate-500">Add active team members before creating a duty.</p>}
+                {!assignableStaff.length && <p className="p-4 text-xs text-slate-500">Mark team members available before creating a duty.</p>}
               </div>
               <p className="mt-2 text-[10px] text-slate-500">{dutyModal.staffIds.length} selected</p>
             </fieldset>
