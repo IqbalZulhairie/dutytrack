@@ -745,6 +745,7 @@ export default function Dashboard({ section }: { section: Section }) {
                         <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                           <th className="px-6 py-3">Team member</th>
                           <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3">Availability</th>
                           <th className="px-4 py-3">Upcoming duties</th>
                           <th className="px-5 py-3 text-right">Actions</th>
                         </tr>
@@ -778,23 +779,30 @@ export default function Dashboard({ section }: { section: Section }) {
                                   {person.active ? "Active" : "Inactive"}
                                 </span>
                               </td>
+                              <td className="px-4 py-4">
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={person.available}
+                                    aria-label={`Mark ${person.name} ${person.available ? "unavailable" : "available"}`}
+                                    onClick={() => toggleAvailability(person)}
+                                    disabled={!person.active || updatingAvailabilityId !== null}
+                                    title={person.available ? "Available" : "Unavailable"}
+                                    className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${person.available ? "bg-emerald-500" : "bg-slate-300"}`}
+                                  >
+                                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition ${person.available ? "left-[22px]" : "left-0.5"}`} />
+                                  </button>
+                                  <span className={`text-[10px] font-semibold ${person.available ? "text-emerald-700" : "text-slate-500"}`}>
+                                    {updatingAvailabilityId === person.id ? "Saving..." : person.available ? "Available" : "Unavailable"}
+                                  </span>
+                                </div>
+                              </td>
                               <td className="px-4 py-4 text-xs text-slate-600">{dutyCount} {dutyCount === 1 ? "duty" : "duties"}</td>
                               <td className="px-5 py-4">
                                 <div className="flex justify-end gap-2">
                                   <button onClick={() => setStaffModal(person)} aria-label={`Edit ${person.name}`} className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-700">
                                     <Icon name="edit" size={15} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={person.available}
-                                    aria-label={`${person.available ? "Mark" : "Mark"} ${person.name} ${person.available ? "unavailable" : "available"}`}
-                                    onClick={() => toggleAvailability(person)}
-                                    disabled={!person.active || updatingAvailabilityId !== null}
-                                    title={person.available ? "Available" : "Unavailable"}
-                                    className={`relative h-6 w-11 shrink-0 self-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${person.available ? "bg-emerald-500" : "bg-slate-300"}`}
-                                  >
-                                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition ${person.available ? "left-[22px]" : "left-0.5"}`} />
                                   </button>
                                   <button
                                     onClick={() => toggleStaff(person)}
@@ -809,7 +817,7 @@ export default function Dashboard({ section }: { section: Section }) {
                           );
                         })}
                         {!teamLoading && !teamError && !filteredStaff.length && store.staff.length > 0 && (
-                          <tr><td colSpan={4} className="px-6 py-8 text-center text-xs text-slate-500">No staff members match your search.</td></tr>
+                          <tr><td colSpan={5} className="px-6 py-8 text-center text-xs text-slate-500">No staff members match your search.</td></tr>
                         )}
                       </tbody>
                     </table>

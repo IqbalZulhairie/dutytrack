@@ -201,7 +201,9 @@ export async function sendDueReminders(env: CloudflareEnv) {
       `SELECT profiles.id, profiles.full_name, profiles.email
        FROM profiles
        INNER JOIN roles ON roles.id = profiles.role_id
-       WHERE LOWER(roles.role_name) = 'staff' AND profiles.is_active = 1`,
+       WHERE LOWER(roles.role_name) = 'staff'
+         AND profiles.is_active = 1
+         AND profiles.is_available = 1`,
     ),
     query<AssignmentRow>(
       env.DB,
@@ -251,7 +253,7 @@ export async function sendDueReminders(env: CloudflareEnv) {
     for (const staffId of staffIds) {
       const recipient = staffById.get(staffId);
       if (!recipient || !emailPattern.test(recipient.email)) {
-        console.warn(`Skipped duty ${duty.id}, staff ${staffId}: no active staff account with a valid email.`);
+        console.warn(`Skipped duty ${duty.id}, staff ${staffId}: unavailable, inactive, or missing a valid email.`);
         continue;
       }
 
