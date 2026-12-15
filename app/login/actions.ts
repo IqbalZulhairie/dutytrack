@@ -5,7 +5,7 @@ import { clearSession, createSession, verifyPassword } from "@/lib/auth";
 import { getDb, query } from "@/lib/db";
 
 type LoginRow = {
-  id: string;
+  id: number | string;
   password: string;
   role: string;
   is_active: number | boolean;
@@ -40,7 +40,7 @@ export async function signIn(email: string, password: string) {
       return { success: false as const, message: "This account does not have a supported role." };
     }
 
-    await createSession(user.id);
+    await createSession(String(user.id));
     return { success: true as const, destination: role === "admin" ? "/admin" : "/staff" };
   } catch {
     return {

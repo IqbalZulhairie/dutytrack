@@ -6,20 +6,20 @@ import { batch, getDb, isValidId, query } from "@/lib/db";
 import { dutyScheduleStatusStatement } from "@/lib/duty-schedule-status";
 
 type ScheduleTaskRow = {
-  task_id: string;
+  task_id: number | string;
   status: "Pending" | "Completed";
 };
 
 function readDutyId(value: unknown): string {
   const id = typeof value === "number" ? String(value) : value;
   if (!isValidId(id)) throw new Error("Invalid duty ID.");
-  return id;
+  return String(id);
 }
 
 function readTaskId(value: unknown): string {
   const id = typeof value === "number" ? String(value) : value;
   if (!isValidId(id)) throw new Error("Invalid cleaning task ID.");
-  return id;
+  return String(id);
 }
 
 export async function toggleMyDutyTask(dutyId: string, taskId: string): Promise<string[]> {
@@ -81,5 +81,5 @@ export async function toggleMyDutyTask(dutyId: string, taskId: string): Promise<
     "SELECT task_id, status FROM schedule_tasks WHERE schedule_id = ? AND status = 'Completed'",
     [dutyKey],
   );
-  return completedRows.map((row) => row.task_id);
+  return completedRows.map((row) => String(row.task_id));
 }

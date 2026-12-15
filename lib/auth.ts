@@ -3,7 +3,7 @@ import "server-only";
 import { compare, hash } from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import { createId, execute, getDb, query } from "./db";
+import { execute, getDb, query } from "./db";
 
 const SESSION_COOKIE = "duty_track_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7;
@@ -16,7 +16,7 @@ export type AuthUser = {
 };
 
 type ProfileRow = {
-  id: string;
+  id: number | string;
   full_name: string;
   email: string;
   role: string;
@@ -47,8 +47,8 @@ export async function createSession(userId: string) {
   const db = await getDb();
   await execute(
     db,
-    "INSERT INTO sessions (id, token_hash, user_id, expires_at) VALUES (?, ?, ?, ?)",
-    [createId(), hashSessionToken(token), userId, expiresAt.toISOString()],
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
+    [hashSessionToken(token), userId, expiresAt.toISOString()],
   );
 
   const cookieStore = await cookies();
@@ -93,7 +93,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const role = user.role.toLowerCase();
   if (role !== "admin" && role !== "staff") return null;
 
-  return { id: user.id, name: user.full_name, email: user.email, role };
+  return { id: String(user.id), name: user.full_name, email: user.email, role };
 }
 
 export async function requireUser() {

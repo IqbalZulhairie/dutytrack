@@ -1,4 +1,4 @@
-import { batch, createId, execute, query } from "../lib/d1";
+import { batch, execute, query } from "../lib/d1";
 
 type DutyRow = {
   id: string;
@@ -112,10 +112,10 @@ async function claimDelivery(db: D1Database, dutyId: string, staffId: string, du
   const results = await batch(db, [
     {
       sql: `INSERT INTO duty_reminder_deliveries
-              (id, duty_id, staff_id, duty_date, status, attempt_count)
-            VALUES (?, ?, ?, ?, 'pending', 0)
+              (duty_id, staff_id, duty_date, status, attempt_count)
+              VALUES (?, ?, ?, 'pending', 0)
             ON CONFLICT (duty_id, staff_id) DO NOTHING`,
-      values: [createId(), dutyId, staffId, dutyDate],
+      values: [dutyId, staffId, dutyDate],
     },
     {
       sql: `UPDATE duty_reminder_deliveries

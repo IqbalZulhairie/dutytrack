@@ -6,25 +6,25 @@ import type { CleaningTask, Duty } from "@/lib/types";
 import StaffDashboard from "./dashboard";
 
 type DutyRow = {
-  id: string;
+  id: number | string;
   date: string;
 };
 
 type ScheduleTaskRow = {
-  schedule_id: string;
-  task_id: string;
+  schedule_id: number | string;
+  task_id: number | string;
   status: "Pending" | "Completed";
 };
 
 type TaskRow = {
-  id: string;
+  id: number | string;
   task_name: string;
   description: string | null;
 };
 
 type DutyAssignmentRow = {
-  schedule_id: string;
-  staff_id: string;
+  schedule_id: number | string;
+  staff_id: number | string;
   full_name: string;
 };
 
@@ -87,31 +87,32 @@ export default async function Page() {
 
   const scheduleTasksByDuty = new Map<string, ScheduleTaskRow[]>();
   for (const row of scheduleTaskResult) {
-    const scheduleId = row.schedule_id;
+    const scheduleId = String(row.schedule_id);
     scheduleTasksByDuty.set(scheduleId, [...(scheduleTasksByDuty.get(scheduleId) ?? []), row]);
   }
   const staffByDuty = new Map<string, { id: string; name: string }[]>();
   for (const row of assignmentResult) {
-    const scheduleId = row.schedule_id;
+    const scheduleId = String(row.schedule_id);
     staffByDuty.set(scheduleId, [
       ...(staffByDuty.get(scheduleId) ?? []),
-      { id: row.staff_id, name: row.full_name },
+      { id: String(row.staff_id), name: row.full_name },
     ]);
   }
   const duties: Duty[] = dutyResult.map((row) => {
-    const scheduleTasks = scheduleTasksByDuty.get(row.id) ?? [];
+    const dutyId = String(row.id);
+    const scheduleTasks = scheduleTasksByDuty.get(dutyId) ?? [];
     return {
-      id: row.id,
+      id: dutyId,
       date: row.date,
-      staffIds: (staffByDuty.get(row.id) ?? []).map((staff) => staff.id),
-      taskIds: scheduleTasks.map((task) => task.task_id),
+      staffIds: (staffByDuty.get(dutyId) ?? []).map((staff) => staff.id),
+      taskIds: scheduleTasks.map((task) => String(task.task_id)),
       completedTaskIds: scheduleTasks
         .filter((task) => task.status === "Completed")
-        .map((task) => task.task_id),
+        .map((task) => String(task.task_id)),
     };
   });
   const tasks: CleaningTask[] = taskResult.map((row) => ({
-    id: row.id,
+    id: String(row.id),
     label: row.task_name,
     description: row.description ?? "",
     active: true,

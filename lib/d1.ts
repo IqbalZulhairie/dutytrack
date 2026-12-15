@@ -44,14 +44,15 @@ export async function batch(
   return results;
 }
 
-export function createId() {
-  return globalThis.crypto.randomUUID();
+export function createId(): null {
+  return null;
 }
 
-export function isValidId(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  if (/^[1-9]\d*$/.test(value)) return Number.isSafeInteger(Number(value));
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+export function isValidId(value: unknown): value is string | number {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value > 0;
+  }
+  return typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 }
 
 export function isUniqueConstraintError(error: unknown) {

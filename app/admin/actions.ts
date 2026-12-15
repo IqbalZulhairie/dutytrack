@@ -3,7 +3,6 @@
 import { requireAdmin } from "@/lib/auth";
 import {
   batch,
-  createId,
   execute,
   getDb,
   isValidId,
@@ -16,7 +15,7 @@ import { dutyScheduleStatusStatement } from "@/lib/duty-schedule-status";
 import type { CleaningTask, Staff, Store } from "@/lib/types";
 
 type StaffRow = {
-  id: string;
+  id: number | string;
   full_name: string;
   staff_id: string | null;
   email: string;
@@ -24,25 +23,25 @@ type StaffRow = {
 };
 
 type TaskRow = {
-  id: string;
+  id: number | string;
   task_name: string;
   description: string | null;
   is_active: number | boolean;
 };
 
 type DutyRow = {
-  id: string;
+  id: number | string;
   date: string;
 };
 
 type DutyAssignmentRow = {
-  schedule_id: string;
-  staff_id: string;
+  schedule_id: number | string;
+  staff_id: number | string;
 };
 
 type ScheduleTaskRow = {
-  schedule_id: string;
-  task_id: string;
+  schedule_id: number | string;
+  task_id: number | string;
   status: "Pending" | "Completed";
 };
 
@@ -52,7 +51,7 @@ type ReminderSettingRow = {
 
 function mapStaff(row: StaffRow): Staff {
   return {
-    id: row.id,
+    id: String(row.id),
     name: row.full_name,
     email: row.email,
     staffId: row.staff_id ?? undefined,
@@ -62,7 +61,7 @@ function mapStaff(row: StaffRow): Staff {
 
 function mapTask(row: TaskRow): CleaningTask {
   return {
-    id: row.id,
+    id: String(row.id),
     label: row.task_name,
     description: row.description ?? "",
     active: Boolean(row.is_active),
@@ -78,18 +77,18 @@ function isValidDate(value: string) {
 function readDutyId(value: unknown): string {
   const id = typeof value === "number" ? String(value) : value;
   if (!isValidId(id)) throw new Error("Invalid duty ID.");
-  return id;
+  return String(id);
 }
 
 function readTaskId(value: unknown): string {
   const id = typeof value === "number" ? String(value) : value;
   if (!isValidId(id)) throw new Error("Invalid cleaning task ID.");
-  return id;
+  return String(id);
 }
 
 function readProfileId(value: unknown) {
   if (!isValidId(value)) throw new Error("Invalid staff ID.");
-  return value;
+  return typeof value === "number" ? String(value) : value;
 }
 
 function insertStatements(
@@ -179,15 +178,17 @@ export async function getDashboardData(): Promise<Store> {
 
   const staffIdsByDuty = new Map<string, string[]>();
   for (const row of assignmentRows) {
-    staffIdsByDuty.set(row.schedule_id, [
-      ...(staffIdsByDuty.get(row.schedule_id) ?? []),
-      row.staff_id,
+    const scheduleId = String(row.schedule_id);
+    staffIdsByDuty.set(scheduleId, [
+      ...(staffIdsByDuty.get(scheduleId) ?? []),
+      String(row.staff_id),
     ]);
   }
   const tasksByDuty = new Map<string, ScheduleTaskRow[]>();
   for (const row of scheduleTaskRows) {
-    tasksByDuty.set(row.schedule_id, [
-      ...(tasksByDuty.get(row.schedule_id) ?? []),
+    const scheduleId = String(row.schedule_id);
+    tasksByDuty.set(scheduleId, [
+      ...(tasksByDuty.get(scheduleId) ?? []),
       row,
     ]);
   }
@@ -195,15 +196,16 @@ export async function getDashboardData(): Promise<Store> {
     staff: staffRows.map(mapStaff),
     tasks: taskRows.map(mapTask),
     duties: dutyRows.map((row) => {
-      const tasks = tasksByDuty.get(row.id) ?? [];
+      const dutyId = String(row.id);
+      const tasks = tasksByDuty.get(dutyId) ?? [];
       return {
-        id: row.id,
+        id: dutyId,
         date: row.date,
-        staffIds: staffIdsByDuty.get(row.id) ?? [],
-        taskIds: tasks.map((task) => task.task_id),
+        staffIds: staffIdsByDuty.get(dutyId) ?? [],
+        taskIds: tasks.map((task) => String(task.task_id)),
         completedTaskIds: tasks
           .filter((task) => task.status === "Completed")
-          .map((task) => task.task_id),
+          .map((task) => String(task.task_id)),
       };
     }),
     reminderTime,
@@ -263,12 +265,13 @@ export async function saveCleaningTask(input: {
     return mapTask(rows[0]);
   }
 
-  const id = createId();
-  await execute(
+  const insertedRows = await query<{ id: number }>(
     db,
-    "INSERT INTO cleaning_tasks (id, task_name, description, is_active) VALUES (?, ?, ?, 1)",
-    [id, label, description || null],
+    "INSERT INTO cleaning_tasks (task_name, description, is_active) VALUES (?, ?, 1) RETURNING id",
+    [label, description || null],
   );
+  if (!insertedRows[0]) throw new Error("The cleaning task could not be created.");
+  const id = String(insertedRows[0].id);
   return { id, label, description, active: true };
 }
 
@@ -372,9 +375,10 @@ export async function toggleStaffStatus(input: {
   );
   const staffBySchedule = new Map<string, string[]>();
   for (const assignment of assignments) {
-    staffBySchedule.set(assignment.schedule_id, [
-      ...(staffBySchedule.get(assignment.schedule_id) ?? []),
-      assignment.staff_id,
+    const scheduleId = String(assignment.schedule_id);
+    staffBySchedule.set(scheduleId, [
+      ...(staffBySchedule.get(scheduleId) ?? []),
+      String(assignment.staff_id),
     ]);
   }
   const removeScheduleIds: string[] = [];
@@ -489,8 +493,8 @@ export async function saveDuty(input: {
     );
     const completedTaskIds = new Set(
       existingTasks
-        .filter((task) => task.status === "Completed" && taskIds.includes(task.task_id))
-        .map((task) => task.task_id),
+        .filter((task) => task.status === "Completed" && taskIds.includes(String(task.task_id)))
+        .map((task) => String(task.task_id)),
     );
     const statements: SqlStatement[] = [
       { sql: "UPDATE duty_schedules SET duty_date = ? WHERE id = ?", values: [dates[0], dutyId] },
@@ -499,13 +503,13 @@ export async function saveDuty(input: {
       ...insertStatements(
         "duty_assignments",
         ["id", "schedule_id", "staff_id"],
-        staffIds.map((staffId) => [createId(), dutyId, staffId]),
+        staffIds.map((staffId) => [null, dutyId, staffId]),
       ),
       ...insertStatements(
         "schedule_tasks",
         ["id", "schedule_id", "task_id", "status"],
         taskIds.map((taskId) => [
-          createId(),
+          null,
           dutyId,
           taskId,
           completedTaskIds.has(taskId) ? "Completed" : "Pending",
@@ -515,27 +519,27 @@ export async function saveDuty(input: {
     ];
     await batch(db, statements);
   } else {
-    const schedules = dates.map((date) => ({ id: createId(), date }));
-    const statements = [
-      ...insertStatements(
-        "duty_schedules",
-        ["id", "duty_date", "status"],
-        schedules.map(({ id, date }) => [id, date, "Scheduled"]),
-      ),
-      ...insertStatements(
-        "duty_assignments",
-        ["id", "schedule_id", "staff_id"],
-        schedules.flatMap(({ id }) => staffIds.map((staffId) => [createId(), id, staffId])),
-      ),
-      ...insertStatements(
-        "schedule_tasks",
-        ["id", "schedule_id", "task_id", "status"],
-        schedules.flatMap(({ id }) =>
-          taskIds.map((taskId) => [createId(), id, taskId, "Pending"]),
+    for (const date of dates) {
+      const scheduleRows = await query<{ id: number }>(
+        db,
+        "INSERT INTO duty_schedules (duty_date, status) VALUES (?, 'Scheduled') RETURNING id",
+        [date],
+      );
+      const scheduleId = scheduleRows[0]?.id;
+      if (!scheduleId) throw new Error("The cleaning duty could not be created.");
+      await batch(db, [
+        ...insertStatements(
+          "duty_assignments",
+          ["schedule_id", "staff_id"],
+          staffIds.map((staffId) => [scheduleId, staffId]),
         ),
-      ),
-    ];
-    await batch(db, statements);
+        ...insertStatements(
+          "schedule_tasks",
+          ["schedule_id", "task_id", "status"],
+          taskIds.map((taskId) => [scheduleId, taskId, "Pending"]),
+        ),
+      ]);
+    }
   }
 
   return dates;

@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS roles (
-  id TEXT PRIMARY KEY NOT NULL,
+  id INTEGER PRIMARY KEY NOT NULL,
   role_name TEXT NOT NULL
 );
 
@@ -7,20 +7,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_roles_role_name
   ON roles (LOWER(role_name));
 
 CREATE TABLE IF NOT EXISTS profiles (
-  id TEXT PRIMARY KEY NOT NULL,
+  id INTEGER PRIMARY KEY NOT NULL,
   full_name TEXT NOT NULL,
   staff_id TEXT UNIQUE,
   email TEXT NOT NULL UNIQUE,
   password TEXT NOT NULL,
-  role_id TEXT NOT NULL,
+  role_id INTEGER NOT NULL,
   is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
-  id TEXT PRIMARY KEY NOT NULL,
+  id INTEGER PRIMARY KEY NOT NULL,
   token_hash TEXT NOT NULL UNIQUE,
-  user_id TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
   expires_at TEXT NOT NULL,
   FOREIGN KEY (user_id) REFERENCES profiles (id) ON DELETE CASCADE
 );
@@ -28,14 +28,14 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions (user_id);
 
 CREATE TABLE IF NOT EXISTS cleaning_tasks (
-  id TEXT PRIMARY KEY NOT NULL,
+  id INTEGER PRIMARY KEY NOT NULL,
   task_name TEXT NOT NULL,
   description TEXT,
   is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS duty_schedules (
-  id TEXT PRIMARY KEY NOT NULL,
+  id INTEGER PRIMARY KEY NOT NULL,
   duty_date TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'Scheduled'
     CHECK (status IN ('Scheduled', 'Completed')),
@@ -46,9 +46,9 @@ CREATE INDEX IF NOT EXISTS idx_duty_schedules_date
   ON duty_schedules (duty_date, id);
 
 CREATE TABLE IF NOT EXISTS duty_assignments (
-  id TEXT PRIMARY KEY NOT NULL,
-  schedule_id TEXT NOT NULL,
-  staff_id TEXT NOT NULL,
+  id INTEGER PRIMARY KEY NOT NULL,
+  schedule_id INTEGER NOT NULL,
+  staff_id INTEGER NOT NULL,
   assigned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (schedule_id, staff_id),
   FOREIGN KEY (schedule_id) REFERENCES duty_schedules (id) ON DELETE RESTRICT,
@@ -59,9 +59,9 @@ CREATE INDEX IF NOT EXISTS idx_duty_assignments_staff
   ON duty_assignments (staff_id, schedule_id);
 
 CREATE TABLE IF NOT EXISTS schedule_tasks (
-  id TEXT PRIMARY KEY NOT NULL,
-  schedule_id TEXT NOT NULL,
-  task_id TEXT NOT NULL,
+  id INTEGER PRIMARY KEY NOT NULL,
+  schedule_id INTEGER NOT NULL,
+  task_id INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'Pending'
     CHECK (status IN ('Pending', 'Completed')),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -82,9 +82,9 @@ INSERT OR IGNORE INTO duty_reminder_settings (id, reminder_time)
 VALUES (1, '08:00:00');
 
 CREATE TABLE IF NOT EXISTS duty_reminder_deliveries (
-  id TEXT PRIMARY KEY NOT NULL,
-  duty_id TEXT NOT NULL,
-  staff_id TEXT NOT NULL,
+  id INTEGER PRIMARY KEY NOT NULL,
+  duty_id INTEGER NOT NULL,
+  staff_id INTEGER NOT NULL,
   duty_date TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'sending', 'sent', 'failed')),

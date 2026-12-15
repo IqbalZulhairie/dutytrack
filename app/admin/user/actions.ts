@@ -1,7 +1,7 @@
 "use server";
 
 import { getCurrentUser, hashPassword } from "@/lib/auth";
-import { createId, execute, getDb, isUniqueConstraintError, query } from "@/lib/db";
+import { getDb, isUniqueConstraintError, query } from "@/lib/db";
 
 export type RegisterUserState = {
   status: "idle" | "success" | "error";
@@ -60,13 +60,14 @@ export async function registerUser(
     );
     if (!roleRows[0]) return { status: "error", message: "The Staff role is missing from the roles table." };
 
-    const id = createId();
-    await execute(
+    const insertedRows = await query<{ id: number }>(
       db,
-      `INSERT INTO profiles (id, full_name, staff_id, email, password, role_id, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, 1)`,
-      [id, fullName, staffId, email, passwordHash, roleRows[0].id],
+      `INSERT INTO profiles (full_name, staff_id, email, password, role_id, is_active)
+       VALUES (?, ?, ?, ?, ?, 1)
+       RETURNING id`,
+      [fullName, staffId, email, passwordHash, roleRows[0].id],
     );
+    const id = String(insertedRows[0]?.id);
 
     return {
       status: "success",
