@@ -1,7 +1,20 @@
 import Link from "next/link";
 import LoginForm from "./login-form";
 
-export default function LoginPage() {
+const googleErrorMessages: Record<string, string> = {
+  google_failed: "Google sign-in could not be completed. Please try again.",
+  google_not_registered: "No active Duty Track profile was found for this Google account. Ask an administrator to register you.",
+  google_unavailable: "Google sign-in is not configured. Please use email and password or contact an administrator.",
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
+  const { error } = await searchParams;
+  const googleError = typeof error === "string" ? googleErrorMessages[error] : undefined;
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#f3f5f8] text-[#101b36]">
       <div className="pointer-events-none absolute -left-28 -top-28 h-72 w-72 rounded-full bg-[#b8f26b]/25 blur-3xl" />
@@ -52,7 +65,7 @@ export default function LoginPage() {
                 Enter your account details to continue.
               </p>
 
-              <LoginForm />
+              <LoginForm googleError={googleError} />
             </div>
           </section>
         </div>

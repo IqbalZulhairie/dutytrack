@@ -31,7 +31,12 @@ Duty Track is a cleaning-duty dashboard for office teams. Administrators manage 
 
    ```env
    NEXTJS_ENV=development
+   GOOGLE_CLIENT_ID=your-google-oauth-client-id
+   GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
+   GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/google/callback
    ```
+
+   To enable Google sign-in, create a Google OAuth client for a web application and add the configured redirect URI to its authorized redirect URIs. Set the three values above for local development. Google sign-in only works for an active profile already registered by an administrator.
 
 5. Start Next.js:
 
@@ -71,7 +76,15 @@ Duty Track is a cleaning-duty dashboard for office teams. Administrators manage 
    npx wrangler secret put REMINDER_FROM_EMAIL --name duty-track-reminders
    ```
 
-5. Deploy the app and scheduled reminder Worker:
+5. Configure Google OAuth for the app. Add `https://your-domain/api/auth/google/callback` as an authorized redirect URI in the Google OAuth client, then set the app's credentials and callback URL:
+
+   ```bash
+   npx wrangler secret put GOOGLE_CLIENT_ID
+   npx wrangler secret put GOOGLE_CLIENT_SECRET
+   npx wrangler secret put GOOGLE_REDIRECT_URI
+   ```
+
+6. Deploy the app and scheduled reminder Worker:
 
    ```bash
    npm run deploy
