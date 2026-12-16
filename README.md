@@ -76,7 +76,7 @@ Duty Track is a cleaning-duty dashboard for office teams. Administrators manage 
    npx wrangler secret put REMINDER_FROM_EMAIL --name duty-track-reminders
    ```
 
-5. Configure Google OAuth for the app. Add `https://your-domain/api/auth/google/callback` as an authorized redirect URI in the Google OAuth client, then set the app's credentials and callback URL:
+5. Configure Google OAuth for the app. Add `https://dutytrack.my/api/auth/google/callback` as an authorized redirect URI in the Google OAuth client, then set the app's credentials and callback URL:
 
    ```bash
    npx wrangler secret put GOOGLE_CLIENT_ID
