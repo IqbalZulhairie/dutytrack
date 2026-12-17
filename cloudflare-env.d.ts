@@ -50,6 +50,8 @@ declare global {
     EMAIL: CloudflareEmailBinding;
     REMINDER_FROM_EMAIL: string;
     VERIFICATION_FROM_EMAIL: string;
+    CLOUDFLARE_ACCOUNT_ID: string;
+    CLOUDFLARE_API_TOKEN: string;
     GOOGLE_CLIENT_ID?: string;
     GOOGLE_CLIENT_SECRET?: string;
     GOOGLE_REDIRECT_URI?: string;

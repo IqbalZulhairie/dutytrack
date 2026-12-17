@@ -2,6 +2,7 @@
 
 import { getCurrentUser, hashPassword } from "@/lib/auth";
 import { execute, getDb, isUniqueConstraintError, query } from "@/lib/db";
+import { ensureCloudflareDestinationAddress } from "@/lib/cloudflare-destination-addresses";
 import { prepareEmailVerification } from "@/lib/email-verification";
 
 export type RegisterUserState = {
@@ -58,6 +59,18 @@ export async function registerUser(
   } catch (error) {
     const message = error instanceof Error ? error.message : "APP_URL is invalid.";
     return { status: "error", message: `Could not prepare staff email verification: ${message}` };
+  }
+  try {
+    const destination = await ensureCloudflareDestinationAddress(email);
+    if (!destination.verified) {
+      return {
+        status: "error",
+        message: `This email is not verified as a Cloudflare destination address. Ask the staff member to verify Cloudflare's email (or resend it from Cloudflare), then submit this form again.`,
+      };
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Cloudflare API request failed.";
+    return { status: "error", message: `Could not add the staff email to Cloudflare: ${message}` };
   }
 
   let userId: string | null = null;

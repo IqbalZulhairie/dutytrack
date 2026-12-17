@@ -48,6 +48,8 @@ Duty Track is a cleaning-duty dashboard for office teams. Administrators manage 
 
 Staff registration sends a verification email through the Cloudflare Email Service binding. Set `VERIFICATION_FROM_EMAIL` in `.dev.vars` to a sender address onboarded with Cloudflare Email Service. `APP_URL` is set to `http://localhost:3000` in `.dev.vars.example`; the email binding may deliver real email when its `remote` option is enabled.
 
+On registration, Duty Track also adds the staff address to Cloudflare Email Routing's destination addresses through the Cloudflare API. Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `.dev.vars`; the token needs the account-level `Email Routing Addresses Read` and `Email Routing Addresses Write` permissions. Cloudflare sends a separate destination-verification email. The staff member must verify it before the admin submits the registration form again.
+
 For an existing local D1 database, apply the one-time email-verification migration:
 
 ```bash
@@ -100,13 +102,22 @@ npx wrangler d1 execute duty-track --local --file=database/migrate-email-verific
 
    `APP_URL` is configured as `https://dutytrack.my` in `wrangler.jsonc`. Staff accounts remain unable to sign in until they verify the email link.
 
-7. For an existing D1 database, apply the one-time email-verification migration (skip this for a new database initialized from the updated schema):
+7. Create a Cloudflare API token scoped to the `duty-track` account with `Email Routing Addresses Read` and `Email Routing Addresses Write` permissions, then configure the token and account ID as Worker secrets:
+
+   ```bash
+   npx wrangler secret put CLOUDFLARE_ACCOUNT_ID --name duty-track
+   npx wrangler secret put CLOUDFLARE_API_TOKEN --name duty-track
+   ```
+
+   The account ID is available in the Cloudflare dashboard. Cloudflare sends a separate verification email for each new destination address; staff must verify it before the admin submits registration again.
+
+8. For an existing D1 database, apply the one-time email-verification migration (skip this for a new database initialized from the updated schema):
 
    ```bash
    npx wrangler d1 execute duty-track --remote --file=database/migrate-email-verification.sql
    ```
 
-8. Deploy the app and scheduled reminder Worker:
+9. Deploy the app and scheduled reminder Worker:
 
    ```bash
    npm run deploy
