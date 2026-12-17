@@ -14,9 +14,12 @@ interface __BaseEnv_CloudflareEnv {
 	RESEND_API_KEY: string;
 	RESEND_TEST_RECIPIENT: string;
 	RESEND_FROM_EMAIL: string;
-	WORKER_SELF_REFERENCE: Fetcher /* duty-track */;
+	WORKER_SELF_REFERENCE: Service<typeof import("./.open-next/worker").default>;
 }
 declare namespace Cloudflare {
+	interface GlobalProps {
+		mainModule: typeof import("./.open-next/worker");
+	}
 	interface Env extends __BaseEnv_CloudflareEnv {}
 }
 interface CloudflareEnv extends __BaseEnv_CloudflareEnv {}

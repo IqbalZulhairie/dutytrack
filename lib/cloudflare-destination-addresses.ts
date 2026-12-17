@@ -37,7 +37,7 @@ async function requestCloudflareApi(
   url: URL,
   apiToken: string,
   init: RequestInit = {},
-): Promise<unknown> {
+): Promise<Record<string, unknown>> {
   let response: Response;
   try {
     const headers = new Headers(init.headers);
@@ -64,7 +64,7 @@ async function requestCloudflareApi(
   if (!response.ok || !isRecord(payload) || payload.success !== true) {
     throw new Error(getApiError(payload, response.status));
   }
-  return payload.result;
+  return payload;
 }
 
 export async function ensureCloudflareDestinationAddress(email: string) {
@@ -86,36 +86,41 @@ export async function ensureCloudflareDestinationAddress(email: string) {
   firstPageUrl.searchParams.set("page", "1");
   firstPageUrl.searchParams.set("per_page", String(perPage));
 
-  const firstPageResult = await requestCloudflareApi(firstPageUrl, apiToken);
-  if (!isRecord(firstPageResult) || !Array.isArray(firstPageResult.result)) {
+  const firstPagePayload = await requestCloudflareApi(firstPageUrl, apiToken);
+  if (!Array.isArray(firstPagePayload.result)) {
     throw new Error("Cloudflare returned an invalid destination-address list.");
   }
-  const resultInfo = firstPageResult.result_info;
-  if (!isRecord(resultInfo) || typeof resultInfo.total_pages !== "number") {
-    throw new Error("Cloudflare did not return destination-address pagination details.");
-  }
+  const firstPageResult = firstPagePayload.result;
+  const resultInfo = isRecord(firstPagePayload.result_info)
+    ? firstPagePayload.result_info
+    : {};
+  const totalPages =
+    typeof resultInfo.total_pages === "number" && resultInfo.total_pages >= 1
+      ? resultInfo.total_pages
+      : 1;
 
   const findEmail = (items: unknown[]) => items
     .map(readDestinationAddress)
     .find((address) => address.email.toLowerCase() === email.toLowerCase());
-  const existing = findEmail(firstPageResult.result);
+  const existing = findEmail(firstPageResult);
   if (existing) return { verified: Boolean(existing.verified) };
 
-  for (let page = 2; page <= resultInfo.total_pages; page += 1) {
+  for (let page = 2; page <= totalPages; page += 1) {
     const pageUrl = new URL(apiUrl);
     pageUrl.searchParams.set("page", String(page));
     pageUrl.searchParams.set("per_page", String(perPage));
-    const pageResult = await requestCloudflareApi(pageUrl, apiToken);
-    if (!isRecord(pageResult) || !Array.isArray(pageResult.result)) {
+    const pagePayload = await requestCloudflareApi(pageUrl, apiToken);
+    if (!Array.isArray(pagePayload.result)) {
       throw new Error("Cloudflare returned an invalid destination-address list.");
     }
-    const address = findEmail(pageResult.result);
+    const address = findEmail(pagePayload.result);
     if (address) return { verified: Boolean(address.verified) };
   }
 
-  const created = readDestinationAddress(await requestCloudflareApi(apiUrl, apiToken, {
+  const createdPayload = await requestCloudflareApi(apiUrl, apiToken, {
     method: "POST",
     body: JSON.stringify({ email }),
-  }));
+  });
+  const created = readDestinationAddress(createdPayload.result);
   return { verified: Boolean(created.verified) };
 }
