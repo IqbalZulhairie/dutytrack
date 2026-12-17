@@ -9,6 +9,7 @@ type LoginRow = {
   password: string;
   role: string;
   is_active: number | boolean;
+  email_verified: number | boolean;
 };
 
 export async function signIn(email: string, password: string) {
@@ -24,7 +25,8 @@ export async function signIn(email: string, password: string) {
     const db = await getDb();
     const rows = await query<LoginRow>(
       db,
-      `SELECT profiles.id, profiles.password, LOWER(roles.role_name) AS role, profiles.is_active
+      `SELECT profiles.id, profiles.password, LOWER(roles.role_name) AS role, profiles.is_active,
+              profiles.email_verified
        FROM profiles
        INNER JOIN roles ON roles.id = profiles.role_id
        WHERE profiles.email = ?
@@ -38,6 +40,12 @@ export async function signIn(email: string, password: string) {
     const role = user.role.toLowerCase();
     if (role !== "admin" && role !== "staff") {
       return { success: false as const, message: "This account does not have a supported role." };
+    }
+    if (role === "staff" && !Boolean(user.email_verified)) {
+      return {
+        success: false as const,
+        message: "Verify your email address using the link we sent before signing in.",
+      };
     }
 
     await createSession(String(user.id));

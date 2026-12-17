@@ -13,9 +13,18 @@ CREATE TABLE IF NOT EXISTS profiles (
   email TEXT NOT NULL UNIQUE,
   password TEXT NOT NULL,
   role_id INTEGER NOT NULL,
+  email_verified INTEGER NOT NULL DEFAULT 1 CHECK (email_verified IN (0, 1)),
   is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   is_available INTEGER NOT NULL DEFAULT 1 CHECK (is_available IN (0, 1)),
   FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+  id INTEGER PRIMARY KEY NOT NULL,
+  user_id INTEGER NOT NULL UNIQUE,
+  token_hash TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES profiles (id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS sessions (

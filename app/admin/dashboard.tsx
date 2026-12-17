@@ -458,13 +458,21 @@ export default function Dashboard({ section }: { section: Section }) {
     if (staffModal) {
       setIsSavingStaff(true);
       try {
-        const updatedStaff = await updateStaffDetails({ id: staffModal.id, name, email });
+        const { staff: updatedStaff, verificationEmailSent } = await updateStaffDetails({
+          id: staffModal.id,
+          name,
+          email,
+        });
 
         setStore((current) => ({
           ...current,
           staff: current.staff.map((person) => person.id === staffModal.id ? updatedStaff : person),
         }));
-        setToast("Staff details updated.");
+        setToast(
+          verificationEmailSent
+            ? `Verification email sent to ${updatedStaff.email}.`
+            : "Staff details updated.",
+        );
         setStaffModal(null);
       } catch (error) {
         setStaffFormMessage(error instanceof Error ? error.message : "Could not update staff details.");

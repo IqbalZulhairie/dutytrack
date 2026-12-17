@@ -11,6 +11,7 @@ import {
   type SqlValue,
 } from "@/lib/db";
 import { getDutyDates, getOneYearLater } from "@/lib/duty-schedule";
+import { prepareEmailVerification } from "@/lib/email-verification";
 import { dutyScheduleStatusStatement } from "@/lib/duty-schedule-status";
 import type { CleaningTask, Staff, Store } from "@/lib/types";
 
@@ -312,15 +313,64 @@ export async function updateStaffDetails(input: {
   }
 
   const db = await getDb();
-  await execute(
+  const currentRows = await query<{ email: string; email_verified: number | boolean }>(
     db,
-    `UPDATE profiles
-     SET full_name = ?, email = ?
-     WHERE id = ? AND role_id = (
-       SELECT id FROM roles WHERE LOWER(role_name) = 'staff' LIMIT 1
-     )`,
-    [name, email, input.id],
+    `SELECT profiles.email, profiles.email_verified
+     FROM profiles
+     INNER JOIN roles ON roles.id = profiles.role_id
+     WHERE profiles.id = ? AND LOWER(roles.role_name) = 'staff'
+     LIMIT 1`,
+    [input.id],
   );
+  const current = currentRows[0];
+  if (!current) throw new Error("The staff account no longer exists.");
+
+  const needsVerification = current.email.toLowerCase() !== email || !Boolean(current.email_verified);
+  const verification = needsVerification
+    ? await prepareEmailVerification(name, email)
+    : null;
+
+  if (verification) {
+    await batch(db, [
+      {
+        sql: `UPDATE profiles
+              SET full_name = ?, email = ?, email_verified = 0
+              WHERE id = ? AND role_id = (
+                SELECT id FROM roles WHERE LOWER(role_name) = 'staff' LIMIT 1
+              )`,
+        values: [name, email, input.id],
+      },
+      {
+        sql: "DELETE FROM email_verification_tokens WHERE user_id = ?",
+        values: [input.id],
+      },
+      {
+        sql: "DELETE FROM sessions WHERE user_id = ?",
+        values: [input.id],
+      },
+      {
+        sql: "INSERT INTO email_verification_tokens (user_id, token_hash) VALUES (?, ?)",
+        values: [input.id, verification.tokenHash],
+      },
+    ]);
+    try {
+      await verification.send();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Email delivery failed.";
+      throw new Error(`Staff details were saved, but the verification email could not be sent. Save again to retry: ${message}`);
+    }
+  } else {
+    await execute(
+      db,
+      `UPDATE profiles
+       SET full_name = ?, email = ?
+       WHERE id = ? AND role_id = (
+         SELECT id FROM roles WHERE LOWER(role_name) = 'staff' LIMIT 1
+       )`,
+      [name, email, input.id],
+    );
+  }
+
   const rows = await query<StaffRow>(
     db,
     `SELECT profiles.id, profiles.full_name, profiles.staff_id, profiles.email, profiles.is_active, profiles.is_available
@@ -331,7 +381,7 @@ export async function updateStaffDetails(input: {
     [input.id],
   );
   if (!rows[0]) throw new Error("The staff account no longer exists.");
-  return mapStaff(rows[0]);
+  return { staff: mapStaff(rows[0]), verificationEmailSent: Boolean(verification) };
 }
 
 export async function toggleStaffStatus(input: {

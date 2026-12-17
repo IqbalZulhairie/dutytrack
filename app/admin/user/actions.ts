@@ -1,7 +1,8 @@
 "use server";
 
 import { getCurrentUser, hashPassword } from "@/lib/auth";
-import { getDb, isUniqueConstraintError, query } from "@/lib/db";
+import { execute, getDb, isUniqueConstraintError, query } from "@/lib/db";
+import { prepareEmailVerification } from "@/lib/email-verification";
 
 export type RegisterUserState = {
   status: "idle" | "success" | "error";
@@ -51,9 +52,20 @@ export async function registerUser(
     return { status: "error", message: "The passwords do not match." };
   }
 
+  let verification: Awaited<ReturnType<typeof prepareEmailVerification>>;
+  try {
+    verification = await prepareEmailVerification(fullName, email);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "APP_URL is invalid.";
+    return { status: "error", message: `Could not prepare staff email verification: ${message}` };
+  }
+
+  let userId: string | null = null;
+  let db: D1Database | null = null;
+
   try {
     const passwordHash = await hashPassword(password);
-    const db = await getDb();
+    db = await getDb();
     const roleRows = await query<{ id: string }>(
       db,
       "SELECT id FROM roles WHERE LOWER(role_name) = 'staff' LIMIT 1",
@@ -62,23 +74,41 @@ export async function registerUser(
 
     const insertedRows = await query<{ id: number }>(
       db,
-      `INSERT INTO profiles (full_name, staff_id, email, password, role_id, is_active)
-       VALUES (?, ?, ?, ?, ?, 1)
+      `INSERT INTO profiles (full_name, staff_id, email, password, role_id, email_verified, is_active)
+       VALUES (?, ?, ?, ?, ?, 0, 1)
        RETURNING id`,
       [fullName, staffId, email, passwordHash, roleRows[0].id],
     );
-    const id = String(insertedRows[0]?.id);
+    if (!insertedRows[0]) throw new Error("The new staff profile could not be read.");
+    userId = String(insertedRows[0].id);
+    await execute(
+      db,
+      "INSERT INTO email_verification_tokens (user_id, token_hash) VALUES (?, ?)",
+      [userId, verification.tokenHash],
+    );
+    await verification.send();
 
     return {
       status: "success",
-      message: `${fullName} was registered successfully.`,
-      createdUser: { id, fullName, staffId, email },
+      message: `Verification email sent to ${email}.`,
+      createdUser: { id: userId, fullName, staffId, email },
     };
   } catch (error) {
+    if (userId && db) {
+      try {
+        await execute(db, "DELETE FROM profiles WHERE id = ? AND email_verified = 0", [userId]);
+      } catch (cleanupError) {
+        console.error("Could not remove the unverified profile after registration failed.", cleanupError);
+        return {
+          status: "error",
+          message: "The verification email could not be sent and the pending account could not be cleaned up. Contact an administrator.",
+        };
+      }
+    }
     const message = error instanceof Error ? error.message : "The database request failed.";
     if (isUniqueConstraintError(error)) {
       return { status: "error", message: "A user with that email address or staff ID already exists." };
     }
-    return { status: "error", message: `Could not create the staff account: ${message}` };
+    return { status: "error", message: `Could not create the staff account or send its verification email: ${message}` };
   }
 }

@@ -4,7 +4,13 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "./actions";
 
-export default function LoginForm({ googleError }: { googleError?: string }) {
+export default function LoginForm({
+  googleError,
+  emailVerified = false,
+}: {
+  googleError?: string;
+  emailVerified?: boolean;
+}) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -52,6 +58,11 @@ export default function LoginForm({ googleError }: { googleError?: string }) {
       {googleError && (
         <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {googleError}
+        </p>
+      )}
+      {emailVerified && (
+        <p role="status" className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          Email verified. You can now sign in.
         </p>
       )}
       <div className="flex items-center gap-4 text-xs font-medium text-slate-400">

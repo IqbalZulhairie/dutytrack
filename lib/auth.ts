@@ -84,7 +84,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
      INNER JOIN profiles ON profiles.id = sessions.user_id
      INNER JOIN roles ON roles.id = profiles.role_id
      WHERE sessions.token_hash = ? AND julianday(sessions.expires_at) > julianday('now')
-       AND profiles.is_active = 1
+       AND profiles.is_active = 1 AND profiles.email_verified = 1
      LIMIT 1`,
     [hashSessionToken(token)],
   );

@@ -46,6 +46,14 @@ Duty Track is a cleaning-duty dashboard for office teams. Administrators manage 
 
 `next dev` uses OpenNext's local Cloudflare bindings and the local D1 emulator; running it requires Cloudflare's `workerd` runtime to start on your machine. If Windows blocks `workerd`, use WSL or another supported environment for local D1 development. The old Windows Task Scheduler reminder job has been replaced by a Cloudflare Cron Worker.
 
+Staff registration sends a verification email through the Cloudflare Email Service binding. Set `VERIFICATION_FROM_EMAIL` in `.dev.vars` to a sender address onboarded with Cloudflare Email Service. `APP_URL` is set to `http://localhost:3000` in `.dev.vars.example`; the email binding may deliver real email when its `remote` option is enabled.
+
+For an existing local D1 database, apply the one-time email-verification migration:
+
+```bash
+npx wrangler d1 execute duty-track --local --file=database/migrate-email-verification.sql
+```
+
 ## Cloudflare deployment
 
 1. Authenticate Wrangler:
@@ -79,12 +87,26 @@ Duty Track is a cleaning-duty dashboard for office teams. Administrators manage 
 5. Configure Google OAuth for the app. Add `https://dutytrack.my/api/auth/google/callback` as an authorized redirect URI in the Google OAuth client, then set the app's credentials and callback URL:
 
    ```bash
-   npx wrangler secret put GOOGLE_CLIENT_ID
-   npx wrangler secret put GOOGLE_CLIENT_SECRET
-   npx wrangler secret put GOOGLE_REDIRECT_URI
+   npx wrangler secret put GOOGLE_CLIENT_ID --name duty-track
+   npx wrangler secret put GOOGLE_CLIENT_SECRET --name duty-track
+   npx wrangler secret put GOOGLE_REDIRECT_URI --name duty-track
    ```
 
-6. Deploy the app and scheduled reminder Worker:
+6. Configure a sender address onboarded with Cloudflare Email Service for staff verification emails:
+
+   ```bash
+   npx wrangler secret put VERIFICATION_FROM_EMAIL --name duty-track
+   ```
+
+   `APP_URL` is configured as `https://dutytrack.my` in `wrangler.jsonc`. Staff accounts remain unable to sign in until they verify the email link.
+
+7. For an existing D1 database, apply the one-time email-verification migration (skip this for a new database initialized from the updated schema):
+
+   ```bash
+   npx wrangler d1 execute duty-track --remote --file=database/migrate-email-verification.sql
+   ```
+
+8. Deploy the app and scheduled reminder Worker:
 
    ```bash
    npm run deploy

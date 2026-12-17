@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextResponse, type NextRequest } from "next/server";
 import { createSession } from "@/lib/auth";
-import { getDb, query } from "@/lib/db";
+import { batch, getDb, query } from "@/lib/db";
 
 const STATE_COOKIE = "duty_track_google_state";
 const VERIFIER_COOKIE = "duty_track_google_verifier";
@@ -122,6 +122,17 @@ export async function GET(request: NextRequest) {
     ) {
       return loginRedirect(request, "google_not_registered");
     }
+
+    await batch(db, [
+      {
+        sql: "UPDATE profiles SET email_verified = 1 WHERE id = ? AND email_verified = 0",
+        values: [profile.id],
+      },
+      {
+        sql: "DELETE FROM email_verification_tokens WHERE user_id = ?",
+        values: [profile.id],
+      },
+    ]);
 
     await createSession(String(profile.id));
     const destination = role === "admin" ? "/admin" : "/staff";

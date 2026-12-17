@@ -33,7 +33,8 @@
   ],
   
 	"vars": {
-		"REMINDER_TIMEZONE": "Asia/Kuala_Lumpur"
+		"REMINDER_TIMEZONE": "Asia/Kuala_Lumpur",
+		"APP_URL": "https://dutytrack.my"
 	}
 
   

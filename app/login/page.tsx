@@ -5,15 +5,17 @@ const googleErrorMessages: Record<string, string> = {
   google_failed: "Google sign-in could not be completed. Please try again.",
   google_not_registered: "No active Duty Track profile was found for this Google account. Ask an administrator to register you.",
   google_unavailable: "Google sign-in is not configured. Please use email and password or contact an administrator.",
+  verification_failed: "This verification link is invalid or has already been used.",
 };
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{ error?: string | string[]; verified?: string | string[] }>;
 }) {
-  const { error } = await searchParams;
+  const { error, verified } = await searchParams;
   const googleError = typeof error === "string" ? googleErrorMessages[error] : undefined;
+  const emailVerified = verified === "1";
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#f3f5f8] text-[#101b36]">
@@ -65,7 +67,7 @@ export default async function LoginPage({
                 Enter your account details to continue.
               </p>
 
-              <LoginForm googleError={googleError} />
+              <LoginForm googleError={googleError} emailVerified={emailVerified} />
             </div>
           </section>
         </div>

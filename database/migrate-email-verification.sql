@@ -1,0 +1,11 @@
+ALTER TABLE profiles
+  ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1
+    CHECK (email_verified IN (0, 1));
+
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+  id INTEGER PRIMARY KEY NOT NULL,
+  user_id INTEGER NOT NULL UNIQUE,
+  token_hash TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
